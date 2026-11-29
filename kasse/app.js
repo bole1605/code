@@ -33,7 +33,7 @@ const DEFAULT_STANDS = [
     ]},
   ]},
 ];
-const VERSION = 40;
+const VERSION = 41;
 // Fokus ins erste Feld – aber nur, wenn die Eingabe nicht schon in einem anderen Feld des Fensters begonnen hat
 const focusFirst = sel => setTimeout(() => { const el = document.querySelector(sel), d = el.closest('dialog'); if (!d.contains(document.activeElement) || document.activeElement === d) el.focus(); }, 50);
 // Test- und Live-Version liegen auf derselben Domain: getrennter Speicher, damit sich die Daten nie vermischen
@@ -912,7 +912,10 @@ document.addEventListener('click', async e => {
   else if (t.id === 'pay') openPay();
   else if (t.id === 'clear') { state.cart[state.stand] = {}; delete state.adj[state.stand]; save(); update(); }
   else if (t.dataset.key) key(t.dataset.key);
-  else if (t.dataset.quick) { target = 'given'; given = t.dataset.quick === 'total' ? (cartTotal() / 100).toFixed(2).replace('.', ',').replace(/,00$/, '') : t.dataset.quick; payUpdate(); }
+  else if (t.dataset.quick) {
+    target = 'given'; given = t.dataset.quick === 'total' ? (cartTotal() / 100).toFixed(2).replace('.', ',').replace(/,00$/, '') : t.dataset.quick; payUpdate();
+    if (t.dataset.quick === 'total' && !$('#p-ok').disabled) book();   // „Passend“: genau bezahlt, kein Rückgeld – sofort verbuchen
+  }
   else if (t.dataset.nkey) numKey(t.dataset.nkey);
   else if (t.id === 'n-sug') { manualNo = nextFreeNo(); state.lastNo = manualNo; $('#num-dlg').close(); book(); }
   else if (t.id === 'n-free') {   // eine noch offene Bestellung mit dieser Nummer ist längst ausgegeben: abhaken, Nummer wird frei

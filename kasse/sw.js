@@ -1,9 +1,9 @@
 // Service Worker: Offline-Betrieb. Netzwerk zuerst (am HTTP-Cache vorbei), der Cache dient nur als Rückfall.
-const V = '40';
+const V = '41';
 const SCOPE = new URL(self.registration.scope).pathname.replace(/\W+/g, '_');   // Test- und Live-Version bekommen getrennte Caches
 const PREFIX = 'kasse' + SCOPE + '-';
 const CACHE = PREFIX + 'v' + V;
-const ASSETS = ['./', 'index.html', 'styles.css?v=40', 'logic.js?v=40', 'qrcode.js?v=40', 'app.js?v=40', 'manifest.webmanifest', 'bon.html', 'display.html', 'sound.js', 'sound.js?v=40', 'theme.js', 'theme.js?v=40', 'logic.js', 'icons/jugend-hell.png', 'icons/jugend-dunkel.png',
+const ASSETS = ['./', 'index.html', 'styles.css?v=41', 'logic.js?v=41', 'qrcode.js?v=41', 'app.js?v=41', 'manifest.webmanifest', 'bon.html', 'display.html', 'sound.js', 'sound.js?v=41', 'theme.js', 'theme.js?v=41', 'logic.js', 'icons/jugend-hell.png', 'icons/jugend-dunkel.png',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(
