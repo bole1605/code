@@ -773,6 +773,20 @@ async function test(name, fn) {
     assert.ok(await top() < before, 'Sprung zu den Buchungen'); await p.ctx.close();
   });
 
+  if (feat('quick-exact') || feat('„Passend“: genau bezahlt')) await test('„Passend“ bucht sofort (Bar, kein Rückgeld); mit eingetippter Spende nicht; mit Märkchen-Nummer öffnet danach das Nummernfenster', async errs => {
+    const p = await open(errs, '#crepes');
+    await tap(p, 'c-nutella'); await p.click('#pay'); await p.click('[data-quick="total"]');
+    assert.deepStrictEqual(await p.evaluate(() => [state.sales.length, state.sales[0].total, state.sales[0].given, state.sales[0].change, state.sales[0].method, document.querySelector('#pay-dlg').open, state.cart.crepes && Object.keys(state.cart.crepes).length]), [1, 400, 400, 0, 'bar', false, 0], 'sofort gebucht, Bon leer');
+    await p.click('#toast-x').catch(() => {});
+    // mit eingetippter Spende fehlt Geld: nicht automatisch buchen
+    await tap(p, 'c-nutella'); await p.click('#pay'); await p.click('#p-tip-b'); await p.click('[data-key="1"]'); await p.click('[data-quick="total"]');
+    assert.deepStrictEqual(await p.evaluate(() => [state.sales.length, document.querySelector('#pay-dlg').open]), [1, true], 'mit Spende nicht automatisch'); await p.click('#p-cancel'); await p.click('#clear');
+    // Märkchen von Hand: nach „Passend“ fragt das Nummernfenster
+    await p.evaluate(() => { state.orderMode = 'manual'; save(); }); await tap(p, 'c-kaese'); await p.click('#pay'); await p.click('[data-quick="total"]');
+    await p.waitForSelector('#num-dlg[open]'); assert.strictEqual(await p.evaluate(() => state.sales.length), 1, 'erst die Nummer, dann gebucht'); await p.click('#n-sug'); assert.strictEqual(await p.evaluate(() => state.sales.length), 2);
+    await p.ctx.close();
+  });
+
   if (feat('embed=1')) await test('Küche (Überlagerung): alle Sparten, nichts abgeschnitten, auch im Weihnachtsdesign, ohne doppelten Titel', async errs => {
     const p = await open(errs, '#burger', { seed: { design: { theme: 'xmas', snow: true, mode: 'auto', accent: null, logo: 'low' } } });
     const book = async (ids, q) => { for (const i of ids) await tap(p, i); await p.click('#pay'); await p.click(`[data-quick="${q}"]`); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
