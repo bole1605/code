@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=39">
-<script src="logic.js?v=39"></script>
-<script src="theme.js?v=39"></script>
+<link rel="stylesheet" href="styles.css?v=40">
+<script src="logic.js?v=40"></script>
+<script src="theme.js?v=40"></script>
 </head>
 <body>
 <div id="wm" aria-hidden="true"></div>
@@ -67,6 +67,7 @@
       <button class="btn" id="donate">Spende buchen</button>
       </div>
       <div id="ord-pane" class="pane" hidden>
+        <input id="ord-find" class="ord-find" inputmode="numeric" autocomplete="off" placeholder="Nummer suchen" aria-label="Nummer suchen">
         <div id="ord-open" class="ord-list"></div>
         <h2 id="ord-ready-h" hidden>Fertig · antippen, wenn abgeholt</h2>
         <div id="ord-ready" class="ready"></div>
@@ -75,7 +76,7 @@
     </aside>
   </div>
 
-  <footer class="foot"><span>Copyright by Leo B. und Pascal B. - 2026</span><span class="ver">v39</span></footer>
+  <footer class="foot"><span>Copyright by Leo B. und Pascal B. - 2026</span><span class="ver">v40</span></footer>
 
 </div>
 
@@ -129,6 +130,8 @@
   <h3 id="n-title">Nummer des Märkchens</h3>
   <div class="pay-big" id="n-val" style="text-align:center;margin:8px 0">–</div>
   <p class="err" id="n-err" style="text-align:center;min-height:1.3em"></p>
+  <button class="btn primary n-sug" id="n-sug" hidden></button>
+  <button class="btn n-free" id="n-free" hidden></button>
   <div class="keypad" id="n-keys">
     <button data-nkey="7">7</button><button data-nkey="8">8</button><button data-nkey="9">9</button>
     <button data-nkey="4">4</button><button data-nkey="5">5</button><button data-nkey="6">6</button>
@@ -159,6 +162,7 @@
   <header class="top">
     <h1>Verwaltung</h1>
     <button class="btn primary" id="admin-close">Fertig</button>
+    <nav id="admin-nav" class="admin-nav" aria-label="Springe zu"><button data-jump="cash-card">Kasse</button><button data-jump="admin-summary">Umsatz</button><button data-jump="exp-card">Ausgaben</button><button data-jump="stat-card">Zeiten</button><button data-jump="merge-card">Gesamt</button><button data-jump="sales-list">Buchungen</button><button data-jump="kitchen-card">Bestellungen</button><button data-jump="sound-card">Töne</button><button data-jump="design-card">Design</button><button data-jump="eco-card">Strom</button><button data-jump="backup-card">Sicherung</button></nav>
   </header>
   <div class="page-body">
     <section class="card" id="cash-card"></section>
@@ -320,6 +324,8 @@
 <dialog id="disc-dlg" class="form-dlg">
   <form id="disc-form">
     <h2 id="disc-title">Rabatt</h2>
+    <div class="disc-q"><button type="button" class="btn primary" data-discq="free">Gratis</button><button type="button" class="btn" data-discq="pct:10">−10 %</button><button type="button" class="btn" data-discq="pct:25">−25 %</button><button type="button" class="btn" data-discq="pct:50">−50 %</button><button type="button" class="btn" data-discq="none">Kein Rabatt</button></div>
+    <p class="muted" style="margin:6px 0 10px">Oder einen eigenen Wert:</p>
     <label>Art<select id="disc-type"><option value="">Kein Rabatt</option><option value="pct">Prozent (%)</option><option value="eur">Betrag (€) je Zeile</option><option value="free">Gratis</option></select></label>
     <label id="disc-val-l"><span id="disc-val-t">Wert</span><input id="disc-val" inputmode="decimal" autocomplete="off" placeholder="10"></label>
     <p class="err" id="disc-err"></p>
@@ -449,8 +455,8 @@
 <div id="toast" class="toast" hidden></div>
 <pre id="print-area"></pre>
 
-<script src="qrcode.js?v=39"></script>
-<script src="sound.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="qrcode.js?v=40"></script>
+<script src="sound.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>

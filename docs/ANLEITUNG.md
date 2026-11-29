@@ -1,6 +1,6 @@
 # Anleitung Kasse – Weihnachtsmarkt
 
-Stand dieser Anleitung: Version **v39** (die Versionsnummer steht oben rechts in der App).
+Stand dieser Anleitung: Version **v40** (die Versionsnummer steht oben rechts in der App).
 
 ---
 
@@ -227,6 +227,15 @@ Verwaltung → Karte **„Stromsparen“**.
 - **Bildschirm ausschalten lassen:** Die Kasse hält den Bildschirm sonst immer an. Hier darf er nach 5, 10 oder 20 Minuten ohne Berührung ausgehen; ein Tipp weckt ihn wieder. Die Bestellanzeige auf einem Monitor bleibt an.
 - **Immer aktiv:** Die Töne halten die Audio-Technik des iPads nur für den Moment des Signals wach (außer im Modus „Dauerhaft bereit“), und die Seiten arbeiten nur, solange sie sichtbar sind.
 - **Tipps für das iPad:** Helligkeit herunter, **Dunkelmodus** (Verwaltung → Design), **Stromsparmodus von iPadOS** einschalten (Einstellungen → Batterie), WLAN/Bluetooth abschalten, wenn nicht gebraucht (die Kasse läuft ohne Internet; dazu das iPad **vor dem Markt einmal mit Netz öffnen**), und ein Ladegerät oder eine Powerbank am Stand.
+
+## 5p. Schneller arbeiten (Abkürzungen)
+
+- **Nummer des Märkchens:** Das Nummernfenster schlägt oben **„Nummer 8 verwenden“** vor (zuletzt vergebene Nummer + 1, belegte werden übersprungen). Ein Tipp bucht. Andere Nummer: einfach eintippen. Ist die Nummer noch bei einer offenen Bestellung eingetragen, die schon ausgegeben wurde, hebt **„Bestellung … jetzt als abgeholt markieren“** die Sperre mit einem Tipp auf.
+- **Rabatt am Bon:** Namen des Artikels antippen → **Gratis**, **−10 %**, **−25 %**, **−50 %** oder **Kein Rabatt** mit einem Tipp. Eigene Werte weiter darunter.
+- **Wie zuletzt:** Ist der Bon leer, steht dort eine Taste **„Wie zuletzt: …“**, die die Artikel der letzten Buchung dieser Sparte mit einem Tipp noch einmal auf den Bon legt (gut für Gäste, die das Gleiche noch einmal nehmen).
+- **Nummernsuche:** Im Reiter „Bestellungen“ findet das Feld **„Nummer suchen“** offene und fertige Bestellungen zur eingetippten Zahl (auch Teile der Nummer).
+- **Sprungleiste in der Verwaltung:** Oben in der Verwaltung führen die Tasten Kasse, Umsatz, Ausgaben, Zeiten, Gesamt, Buchungen, Bestellungen, Töne, Design, Strom und Sicherung direkt zum Abschnitt.
+- **Taste C** löscht in allen Ziffernblöcken den ganzen Wert.
 
 ## 5d. Kassensturz und Kassenbericht
 
