@@ -145,5 +145,120 @@ const PALETTE = [COLORS.lila, COLORS.grau, COLORS.flieder, COLORS.dunkelgrau];
 const OLD_COLORS = { '#FF9F0A': COLORS.lila, '#34C759': COLORS.grau, '#30B0C7': COLORS.flieder, '#5856D6': COLORS.dunkelgrau };   // frühere Standardfarben
 const migrateColor = c => OLD_COLORS[String(c || '').toUpperCase()] || c;
 
-  return { COLORS, PALETTE, migrateColor, defaultPrefix, nextOrder, DENOMS, countTotal, luminance, contrast, textOn, bonEncode, bonDecode, isEmail, mailtoUrl, parse, vatPart, normalizeLink, migrateCatalog, ppEmbeds, paypalUrl, calcPay, cashSeries, payTotals, enc, wrapText, makePdf };
+// --- Gesamtauswertung: CSV-Dateien mehrerer Kassen einlesen und zusammenführen ---------------------------------------------
+function parseCsv(text) {   // Semikolon-getrennt, Felder in Anführungszeichen, "" = Anführungszeichen im Text
+  text = String(text || '').replace(/^﻿/, '');
+  const rows = []; let row = [], f = '', q = false, any = false;
+  const endRow = () => { if (any || row.length) { row.push(f); rows.push(row); } row = []; f = ''; any = false; };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') { q = true; any = true; }
+    else if (c === ';') { row.push(f); f = ''; any = true; }
+    else if (c === '\n') endRow();
+    else if (c === '\r') { /* ignorieren */ }
+    else { f += c; any = true; }
+  }
+  if (any || row.length || f) endRow();
+  return rows;
+}
+const cents = v => { const x = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); return isNaN(x) ? 0 : Math.round(x * 100); };
+const parseTS = v => { const m = /(\d{1,2})\.(\d{1,2})\.(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(String(v || '')); return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)).getTime() : null; };
+const parseDur = v => { const m = /(\d+):(\d{2})/.exec(String(v || '')); return m ? (+m[1] * 60 + +m[2]) * 1000 : 0; };
+const hashText = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + t.length.toString(36); };
+const NOT_PRODUCT = /^(Pfand|Mengenrabatt:|Rabatt|Gratis:)/;   // Pfand und Rabattzeilen zählen nicht als verkauftes Produkt
+
+function parseExport(text, name) {   // CSV, wie sie „Speichern“ in der Kasse erzeugt
+  const rows = parseCsv(text), r = { name: name || 'Datei', hash: hashText(String(text || '')), dataAt: '', products: [], sales: [], timing: {}, exp: [], ok: false };
+  let mode = '';
+  for (const c of rows) {
+    if (c.length === 1 && c[0] === '') { mode = ''; continue; }
+    if (c[0] === 'Stand' && c[1] === 'Produkt') { mode = 'prod'; r.ok = true; continue; }
+    if (c[0] === 'Bon-Nr.') { mode = 'sales'; r.ok = true; continue; }
+    if (c[0] === 'Wartezeiten' && /fertig/.test(c[1] || '')) { mode = 'time'; continue; }
+    if (c[0] === 'Ausgaben' && c[1] === 'Zeit') { mode = 'exp'; continue; }
+    if (c[0] === 'Stand der Daten') { r.dataAt = c[1] || ''; continue; }
+    if (c[0] && /^(Andrang|Kasse: Einlagen|Kassensturz|Mehrwertsteuer)/.test(c[0])) { mode = ''; continue; }
+    if (mode === 'prod') { if (c[0] && c[1] && c[1] !== 'SUMME') r.products.push({ st: c[0], name: c[1], price: cents(c[2]), n: +c[3] || 0, rev: cents(c[4]) }); }
+    else if (mode === 'sales') { const t = parseTS(c[1]); if (t !== null) r.sales.push({ n: +c[0] || 0, t, st: c[2], donation: /^Spende \(ohne Einkauf\)/.test(c[3] || ''), total: cents(c[4]), void: c[7] === 'storniert', method: c[8] === 'PayPal' ? 'paypal' : 'bar', tip: cents(c[9]) }); }
+    else if (mode === 'time') { if (c[0]) r.timing[c[0]] = { np: +c[1] || 0, ap: parseDur(c[2]), ns: +c[3] || 0, as: parseDur(c[4]) }; }
+    else if (mode === 'exp') { if (c[1] && c[1] !== 'Ausgaben gesamt') r.exp.push({ t: parseTS(c[1]), note: c[2] || '', amt: cents(c[3]), void: c[4] === 'storniert', st: c[5] && c[5] !== 'Allgemein' ? c[5] : '', cash: c[6] === 'ja' }); }
+  }
+  return r;
+}
+
+function combineExports(files) {
+  const A = { files: [], buchungen: 0, spenden: 0, rev: 0, bar: 0, paypal: 0, tip: 0, items: 0, stands: {}, products: {}, rush: {}, timing: {}, exp: 0, expRows: [], expBy: {}, from: null, to: null };
+  const sig = f => new Set(f.sales.slice(0, 6).map(x => x.n + '@' + x.t));
+  files.forEach((f, i) => {
+    const valid = f.sales.filter(x => !x.void), sale = valid.filter(x => !x.donation), don = valid.filter(x => x.donation);
+    const sum = { name: f.name, dataAt: f.dataAt, n: sale.length, don: don.length, rev: sale.reduce((a, x) => a + x.total, 0), from: null, to: null, dup: '' };
+    valid.forEach(x => { sum.from = sum.from === null || x.t < sum.from ? x.t : sum.from; sum.to = sum.to === null || x.t > sum.to ? x.t : sum.to; });
+    const mine = sig(f); for (let j = 0; j < i; j++) { const o = sig(files[j]); let same = 0; mine.forEach(k => { if (o.has(k)) same++; }); if (mine.size && same >= Math.max(1, Math.ceil(mine.size / 2))) sum.dup = files[j].name; }
+    A.files.push(sum);
+    A.buchungen += sale.length; A.spenden += don.length;
+    for (const x of valid) {
+      A.tip += x.tip; A.from = A.from === null || x.t < A.from ? x.t : A.from; A.to = A.to === null || x.t > A.to ? x.t : A.to;
+      if (x.donation) continue;
+      A.rev += x.total; if (x.method === 'paypal') A.paypal += x.total; else A.bar += x.total;
+      const S = A.stands[x.st] = A.stands[x.st] || { n: 0, rev: 0, items: 0, exp: 0 }; S.n++; S.rev += x.total;
+      const d = new Date(x.t), b = d.getHours() * 2 + (d.getMinutes() >= 30 ? 1 : 0), R = A.rush[b] = A.rush[b] || { n: 0, rev: 0 }; R.n++; R.rev += x.total;
+    }
+    for (const p of f.products) { const k = p.st + '\u0001' + p.name, P = A.products[k] = A.products[k] || { st: p.st, name: p.name, price: p.price, n: 0, rev: 0 }; P.n += p.n; P.rev += p.rev;
+      if (!NOT_PRODUCT.test(p.name) && p.n > 0) { A.items += p.n; (A.stands[p.st] = A.stands[p.st] || { n: 0, rev: 0, items: 0, exp: 0 }).items += p.n; } }
+    for (const [label, t] of Object.entries(f.timing)) { const T = A.timing[label] = A.timing[label] || { np: 0, sp: 0, ns: 0, ss: 0 }; T.np += t.np; T.sp += t.np * t.ap; T.ns += t.ns; T.ss += t.ns * t.as; }
+    for (const e of f.exp) if (!e.void) { A.exp += e.amt; A.expRows.push(e); const S = A.stands[e.st || ''] = A.stands[e.st || ''] || { n: 0, rev: 0, items: 0, exp: 0 }; S.exp += e.amt; }
+  });
+  delete A.stands['']; const general = A.expRows.filter(e => !e.st).reduce((a, e) => a + e.amt, 0); A.expGeneral = general;
+  A.result = A.rev - A.exp;
+  const bins = Object.keys(A.rush).map(Number); A.rushList = []; if (bins.length) for (let b = Math.min(...bins); b <= Math.max(...bins); b++) A.rushList.push({ b, n: (A.rush[b] || { n: 0 }).n, rev: (A.rush[b] || { rev: 0 }).rev });
+  A.peak = A.rushList.reduce((m, x) => !m || x.n > m.n ? x : m, null);
+  A.productList = Object.values(A.products).sort((x, y) => y.rev - x.rev || y.n - x.n);
+  return A;
+}
+const hhmmBin = b => `${String(Math.floor(b / 2)).padStart(2, '0')}:${b % 2 ? '30' : '00'}`;
+const durTxt = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`; };
+const eurTxt = c => (c < 0 ? '-' : '') + (Math.abs(c) / 100).toFixed(2).replace('.', ',') + ' €';
+const dayTxt = t => t === null ? '' : new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function mergedCsv(A) {
+  const q = v => `"${String(v).replace(/"/g, '""')}"`, num = c => (c / 100).toFixed(2).replace('.', ','), row = a => a.map(q).join(';');
+  const L = [row(['Gesamtauswertung', 'Wert']), row(['Dateien', A.files.length]), row(['Zeitraum', dayTxt(A.from) + ' bis ' + dayTxt(A.to)]), row(['Buchungen (ohne Spenden)', A.buchungen]), row(['Verkaufte Produkte (ohne Pfand)', A.items]),
+    row(['Umsatz (€)', num(A.rev)]), row(['davon Bar (€)', num(A.bar)]), row(['davon PayPal (€)', num(A.paypal)]), row(['Spenden (€, nicht im Umsatz)', num(A.tip)]), row(['Ausgaben (€)', num(A.exp)]), row(['Ergebnis: Umsatz − Ausgaben (€)', num(A.result)]),
+    row(['Kosten je verkauftem Produkt (€)', A.items ? num(Math.round(A.exp / A.items)) : '']), row(['Umsatz je verkauftem Produkt (€)', A.items ? num(Math.round(A.rev / A.items)) : ''])];
+  L.push('', row(['Datei', 'Stand der Daten', 'Buchungen', 'Spenden-Buchungen', 'Umsatz (€)', 'Von', 'Bis', 'Hinweis']));
+  A.files.forEach(f => L.push(row([f.name, f.dataAt, f.n, f.don, num(f.rev), dayTxt(f.from), dayTxt(f.to), f.dup ? 'Möglicherweise doppelt zu ' + f.dup : ''])));
+  L.push('', row(['Sparte', 'Buchungen', 'Verkaufte Produkte', 'Umsatz (€)', 'Ausgaben der Sparte (€)']));
+  Object.keys(A.stands).forEach(s => L.push(row([s, A.stands[s].n, A.stands[s].items, num(A.stands[s].rev), num(A.stands[s].exp)])));
+  if (A.expGeneral) L.push(row(['Allgemein (keiner Sparte zugeordnet)', '', '', '', num(A.expGeneral)]));
+  L.push('', row(['Sparte', 'Produkt', 'Einzelpreis (€)', 'Anzahl', 'Umsatz (€)']));
+  A.productList.forEach(p => L.push(row([p.st, p.name, num(p.price), p.n, num(p.rev)])));
+  L.push('', row(['Ausgaben', 'Zeit', 'Bezeichnung', 'Betrag (€)', 'Sparte', 'Aus der Kasse']));
+  A.expRows.forEach(e => L.push(row(['', dayTxt(e.t), e.note, num(e.amt), e.st || 'Allgemein', e.cash ? 'ja' : 'nein'])));
+  L.push('', row(['Wartezeiten', 'Bestellungen bis fertig', 'Ø bis fertig', 'Bestellungen bis Ausgabe', 'Ø bis Ausgabe']));
+  Object.entries(A.timing).forEach(([k, t]) => L.push(row([k, t.np, t.np ? durTxt(t.sp / t.np) : '', t.ns, t.ns ? durTxt(t.ss / t.ns) : ''])));
+  L.push('', row(['Andrang (halbe Stunde)', 'Buchungen', 'Umsatz (€)']));
+  A.rushList.forEach(x => L.push(row([hhmmBin(x.b), x.n, num(x.rev)])));
+  return '﻿' + L.join('\r\n');
+}
+
+function mergedLines(A) {   // Zeilen für das PDF (feste Schrift, 80 Zeichen)
+  const N = 80, out = [], l = (t, b) => out.push({ t, b: !!b }), hr = () => l('-'.repeat(N));
+  const lr = (a, b, bold) => { const left = a.length > N - b.length - 1 ? a.slice(0, N - b.length - 2) + '…' : a; l(left.padEnd(N - b.length) + b, bold); };
+  l('GESAMTAUSWERTUNG', true); l(A.files.length + (A.files.length === 1 ? ' Datei' : ' Dateien') + ' · ' + dayTxt(A.from) + ' bis ' + dayTxt(A.to)); hr();
+  lr('Buchungen (ohne Spenden)', String(A.buchungen)); lr('Verkaufte Produkte (ohne Pfand)', String(A.items));
+  lr('Umsatz', eurTxt(A.rev), true); lr('  davon Bar', eurTxt(A.bar)); lr('  davon PayPal', eurTxt(A.paypal)); lr('Spenden (nicht im Umsatz)', eurTxt(A.tip));
+  lr('Ausgaben', eurTxt(-A.exp)); lr(A.result >= 0 ? 'Gewinn (Umsatz - Ausgaben)' : 'Verlust (Umsatz - Ausgaben)', eurTxt(A.result), true);
+  if (A.items) { lr('Kosten je verkauftem Produkt', eurTxt(Math.round(A.exp / A.items))); lr('Umsatz je verkauftem Produkt', eurTxt(Math.round(A.rev / A.items))); }
+  hr(); l('DATEIEN', true); A.files.forEach(f => { lr(f.name, f.n + ' Buchungen, ' + eurTxt(f.rev)); if (f.dup) l('  Achtung: möglicherweise doppelt zu ' + f.dup); });
+  hr(); l('SPARTEN', true); Object.keys(A.stands).forEach(s => { const S = A.stands[s]; lr(s + ': ' + S.n + ' Buchungen, ' + S.items + ' Produkte', eurTxt(S.rev)); if (S.exp) lr('  Ausgaben der Sparte', eurTxt(-S.exp)); });
+  if (A.expGeneral) lr('Allgemeine Ausgaben', eurTxt(-A.expGeneral));
+  hr(); l('PRODUKTE (nach Umsatz)', true); A.productList.filter(p => p.n > 0).forEach(p => lr(p.st + ': ' + p.name + ' × ' + p.n, eurTxt(p.rev)));
+  const wt = Object.entries(A.timing).filter(([k, t]) => t.np || t.ns);
+  if (wt.length) { hr(); l('WARTEZEITEN (Ø)', true); wt.forEach(([k, t]) => { if (t.np) lr(k + ': bis fertig (' + t.np + ')', durTxt(t.sp / t.np)); if (t.ns) lr(k + ': bis Ausgabe (' + t.ns + ')', durTxt(t.ss / t.ns)); }); }
+  if (A.peak) { hr(); l('ANDRANG (Buchungen je halbe Stunde)', true); lr('Stärkste Zeit: ' + hhmmBin(A.peak.b) + '-' + hhmmBin(A.peak.b + 1) + ' Uhr', A.peak.n + ' Buchungen'); A.rushList.forEach(x => lr('  ' + hhmmBin(x.b), String(x.n))); }
+  return out;
+}
+
+  return { COLORS, PALETTE, migrateColor, defaultPrefix, nextOrder, DENOMS, countTotal, luminance, contrast, textOn, bonEncode, bonDecode, isEmail, mailtoUrl, parse, vatPart, normalizeLink, migrateCatalog, ppEmbeds, paypalUrl, calcPay, cashSeries, payTotals, enc, wrapText, makePdf, parseCsv, parseExport, combineExports, mergedCsv, mergedLines };
 });
