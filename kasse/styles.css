@@ -393,3 +393,6 @@ body.theme-xmas .foot{position:relative;z-index:2;color:#44505F}body.theme-xmas 
 #admin .card{scroll-margin-top:150px}
 
 .ord-find{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--sep);background:var(--bg);color:var(--label);font-size:17px;padding:0 14px}
+
+/* v41: Passend bucht sofort */
+.quick-exact{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.quick-exact small{font-size:11px;font-weight:500;color:var(--label2)}
