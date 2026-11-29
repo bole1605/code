@@ -622,7 +622,7 @@ async function test(name, fn) {
     const book = async (ids, q) => { for (const i of ids) await tap(p, i); await p.click('#pay'); await p.click(`[data-quick="${q}"]`); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
     await book(['c-nutella'], '5'); await book(['c-kaese'], '5');
     // Buchungen auf Uhrzeiten legen: zwei um 17:10/17:20, eine um 18:05
-    await p.evaluate(() => { const d = (h, m) => new Date(2026, 10, 27, h, m).getTime(); state.sales[0].t = d(17, 10); state.sales[1].t = d(17, 20); const o = readOrders(); o.orders[0].t = d(17, 10); o.orders[1].t = d(17, 20); writeOrders(o); save(); });
+    await p.evaluate(() => { const d = (h, m) => (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate(), h, m).getTime(); })(); state.sales[0].t = d(17, 10); state.sales[1].t = d(17, 20); const o = readOrders(); o.orders[0].t = d(17, 10); o.orders[1].t = d(17, 20); writeOrders(o); save(); });
     await p.evaluate(() => { const t = Date.now(); const o = readOrders(); o.orders[0].t = t - 200000; o.orders[1].t = t - 100000; writeOrders(o); state.sales[0].t = o.orders[0].t; state.sales[1].t = o.orders[1].t; save(); });
     await p.click('[data-tab=ord]');
     const ids = await p.evaluate(() => readOrders().orders.map(o => o.id || o.no + '|' + o.n));
@@ -634,8 +634,8 @@ async function test(name, fn) {
     await p.click('#ord-undo'); assert.strictEqual(await p.evaluate(() => Object.values(state.times).filter(x => x.td).length), 0, 'Rückgängig nimmt die Ausgabezeit zurück');
     await p.click(`[data-ord-pick="${ids[0]}"]`);
     // Anzeige
-    await p.evaluate(() => { const d = (h, m) => new Date(2026, 10, 27, h, m).getTime(); state.sales[0].t = d(17, 10); state.sales[1].t = d(17, 20); save(); });
-    await p.click('[data-tab=bon]'); await book(['c-zimt'], '5'); await p.evaluate(() => { state.sales[2].t = new Date(2026, 10, 27, 18, 5).getTime(); save(); });
+    await p.evaluate(() => { const d = (h, m) => (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate(), h, m).getTime(); })(); state.sales[0].t = d(17, 10); state.sales[1].t = d(17, 20); save(); });
+    await p.click('[data-tab=bon]'); await book(['c-zimt'], '5'); await p.evaluate(() => { state.sales[2].t = (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate(), 18, 5).getTime(); })(); save(); });
     await admin(p, true); const st = await txt(p, '#stat-card');
     assert.ok(/Alle Sparten2 Bestellungen · längste 3:\d\d minØ 2:\d\d min/.test(st), st);
     assert.ok(/Alle Sparten1 Bestellung · längste 3:\d\d minØ 3:\d\d min/.test(st), st);
@@ -669,6 +669,73 @@ async function test(name, fn) {
     assert.deepStrictEqual(await p.evaluate(() => readOrders().orders.map(o => o.status)), ['done', 'ready'], 'Anzeige: richtige Bestellung');
     await k.click('[data-pick]'); await k.waitForFunction(() => document.querySelectorAll('.tk, .rd').length === 0);
     assert.deepStrictEqual(await p.evaluate(() => readOrders().orders.map(o => o.status)), ['done', 'done']);
+    await p.ctx.close();
+  });
+
+  if (feat('renumber')) await test('Bestellnummer nach der Aufnahme ändern (Bestellungen-Reiter und Buchungsliste), 0 und belegte Nummern gesperrt', async errs => {
+    const p = await open(errs, '#crepes');
+    const buy = async id => { await tap(p, id); await p.click('#pay'); await p.click('[data-quick="5"]'); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
+    await buy('c-nutella'); await buy('c-kaese');
+    await p.click('[data-tab=ord]'); await p.click('#ord-open .ord:first-child [data-ord-ren]');
+    assert.ok((await txt(p, '#n-title')).includes('C1') && (await txt(p, '#n-ok')) === 'Ändern', 'Fenster „Neue Nummer“');
+    await p.click('[data-nkey="0"]'); assert.strictEqual(await p.isDisabled('#n-ok'), true, '0 gesperrt');
+    await p.click('[data-nkey="clear"]'); await p.click('[data-nkey="5"]'); assert.strictEqual(await p.isDisabled('#n-ok'), false); await p.click('#n-ok');
+    assert.deepStrictEqual(await p.evaluate(() => [readOrders().orders.map(o => o.no), state.sales.map(x => x.on)]), [['5', 'C2'], ['5', 'C2']], 'Bestellung und Buchung tragen die neue Nummer');
+    assert.ok((await txt(p, '#toast')).includes('C1 → 5'), 'Hinweis');
+    // belegte Nummer gesperrt (auch gegen sich selbst nicht): zweite Bestellung auf 5 ändern geht nicht
+    await p.click('#ord-open .ord:nth-child(2) [data-ord-ren]'); await p.click('[data-nkey="5"]'); assert.strictEqual(await p.isDisabled('#n-ok'), true, 'Nummer 5 ist belegt'); assert.ok((await txt(p, '#n-err')).includes('in Gebrauch'));
+    await p.click('[data-nkey="back"]'); await p.click('[data-nkey="7"]'); await p.click('#n-ok');
+    assert.deepStrictEqual(await p.evaluate(() => readOrders().orders.map(o => o.no)), ['5', '7']);
+    // dieselbe Nummer behalten ist erlaubt (gegen sich selbst), Abbrechen ändert nichts
+    await p.click('#ord-open .ord:first-child [data-ord-ren]'); await p.click('[data-nkey="5"]'); assert.strictEqual(await p.isDisabled('#n-ok'), false, 'eigene Nummer ist kein Konflikt'); await p.click('#n-cancel');
+    // Buchungsliste in der Verwaltung
+    await admin(p, true); await p.click('[data-ren="2"]'); await p.click('[data-nkey="9"]'); await p.click('#n-ok');
+    assert.deepStrictEqual(await p.evaluate(() => [readOrders().orders.map(o => o.no), state.sales.map(x => x.on)]), [['5', '9'], ['5', '9']], 'auch über die Buchungsliste');
+    assert.ok((await txt(p, '#sales-list')).includes('9'), 'Liste zeigt die neue Nummer');
+    await p.ctx.close();
+  });
+
+  if (feat('mergeLoad')) await test('Gesamtauswertung: CSV mehrerer Kassen laden, zusammenführen, Doppelte erkennen, als CSV und PDF speichern', async errs => {
+    const p = await open(errs, '#crepes');
+    await tap(p, 'c-nutella'); await p.click('#pay'); await p.click('[data-quick="5"]'); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {});
+    await tap(p, 'c-kaese'); await p.click('#pay'); await p.click('[data-method=paypal]'); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {});
+    await admin(p, true);
+    const own = await dl(p, '#save');                                                                     // echte Datei dieser Kasse: 4,00 € bar + 3,50 € PayPal
+    const q = a => a.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';');
+    const other = '﻿' + [q(['Stand', 'Produkt', 'Einzelpreis (€)', 'Anzahl', 'Umsatz (€)']), q(['Crêpes', 'Nutella', '4,00', '5', '20,00']), q(['Crêpes', 'Zimt und Zucker', '3,00', '2', '6,00']), q(['Crêpes', 'SUMME', '', '', '26,00']), q(['Burger & Spezi', 'Pfand (pro Flasche)', '2,00', '3', '6,00']), q(['Burger & Spezi', 'SUMME', '', '', '6,00']), '',
+      q(['Bon-Nr.', 'Zeit', 'Stand', 'Artikel', 'Summe (€)', 'Gegeben (€)', 'Rückgeld (€)', 'Status', 'Zahlart', 'Spende (€)', 'Kassenstand danach (€)']),
+      q(['1', '01.01.2026, 17:10:00', 'Crêpes', '5× Nutella', '20,00', '20,00', '0,00', 'gültig', 'Bar', '1,00', '21,00']), q(['2', '01.01.2026, 18:05:00', 'Crêpes', '2× Zimt und Zucker', '6,00', '6,00', '0,00', 'gültig', 'PayPal', '0,00', '21,00']),
+      q(['3', '01.01.2026, 18:10:00', 'Crêpes', '1× Nutella', '4,00', '4,00', '0,00', 'storniert', 'Bar', '0,00', '21,00']), q(['4', '01.01.2026, 18:20:00', 'Burger & Spezi', '3× Pfand', '6,00', '6,00', '0,00', 'gültig', 'Bar', '0,00', '27,00']), '',
+      q(['Wartezeiten', 'Bestellungen bis fertig', 'Ø bis fertig', 'Bestellungen bis Ausgabe', 'Ø bis Ausgabe']), q(['Alle Sparten', '2', '3:00 min', '1', '5:00 min']), '',
+      q(['Ausgaben', 'Zeit', 'Bezeichnung', 'Betrag (€)', 'Status', 'Sparte', 'Aus der Kasse']), q(['', '01.01.2026, 12:00:00', 'Einkauf; "Metro"', '8,00', 'gültig', 'Crêpes', 'ja']), q(['', 'Ausgaben gesamt', '', '8,00'])].join('\r\n');
+    await p.setInputFiles('#merge-file', [{ name: 'kasse-1.csv', mimeType: 'text/csv', buffer: own }, { name: 'kasse-2.csv', mimeType: 'text/csv', buffer: Buffer.from(other, 'utf8') }, { name: 'notizen.csv', mimeType: 'text/csv', buffer: Buffer.from('a;b\r\n1;2') }]);
+    await p.waitForFunction(() => document.querySelector('#merge-card').textContent.includes('Gesamt'));
+    const A = await p.evaluate(() => { const a = Kasse.combineExports(state.merge.files); return { b: a.buchungen, rev: a.rev, bar: a.bar, pp: a.paypal, tip: a.tip, items: a.items, exp: a.exp, res: a.result, files: a.files.length, peak: a.peak && a.peak.b }; });
+    delete A.peak; assert.deepStrictEqual(A, { b: 5, rev: 3950, bar: 3000, pp: 950, tip: 100, items: 9, exp: 800, res: 3150, files: 2 }, JSON.stringify(A));   // 7,50 + 20,00 + 6,00 + 6,00; Pfand zählt nicht als Produkt; Storno zählt nicht
+    const m = await txt(p, '#merge-msg'); assert.ok(m.includes('2 Dateien geladen') && m.includes('notizen.csv: keine Kassen-CSV'), m);
+    await p.setInputFiles('#merge-file', [{ name: 'kasse-2-nochmal.csv', mimeType: 'text/csv', buffer: Buffer.from(other, 'utf8') }]);
+    await p.waitForFunction(() => document.querySelector('#merge-msg').textContent.includes('schon geladen')); assert.strictEqual(await p.evaluate(() => state.merge.files.length), 2, 'identische Datei nicht doppelt');
+    const csv = (await dl(p, '#merge-csv')).toString('utf8'); assert.ok(csv.includes('Gesamtauswertung') && csv.includes('kasse-2.csv') && csv.includes('"Nutella";') && csv.includes('Einkauf; ""Metro""'), csv.slice(0, 300));
+    const pdf = (await dl(p, '#merge-pdf')).toString('latin1'); assert.ok(pdf.startsWith('%PDF-') && pdf.includes('GESAMTAUSWERTUNG'), 'PDF');
+    await p.reload(); await admin(p, false); assert.strictEqual(await p.evaluate(() => state.merge.files.length), 2, 'bleibt nach dem Neustart');
+    await p.click('[data-mdel="0"]'); assert.strictEqual(await p.evaluate(() => state.merge.files.length), 1);
+    await p.ctx.close();
+  });
+
+  if (feat('ecoApply')) await test('Stromsparen: Animationen und Hintergründe aus, Bildschirm darf ausgehen, bleibt nach dem Neustart', async errs => {
+    const p = await open(errs, '#crepes', { seed: { design: { theme: 'xmas', snow: true, mode: 'auto', accent: null, logo: 'low' } } });
+    const vis = () => p.evaluate(() => [!!document.querySelector('#snow'), getComputedStyle(document.querySelector('#xmas-scene')).display, getComputedStyle(document.querySelector('#wm')).display]);
+    assert.deepStrictEqual(await vis(), [true, 'block', 'block'], 'ohne Stromsparmodus: Schnee, Markt, Logo');
+    await admin(p, true); await p.click('.switch-row:has(#eco-toggle)');
+    assert.deepStrictEqual(await p.evaluate(() => [state.eco.on, document.documentElement.hasAttribute('data-eco')]), [true, true]);
+    assert.deepStrictEqual(await vis(), [false, 'none', 'none'], 'Stromsparmodus: alles aus');
+    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.querySelector('.top'), '::before').animationName), 'none', 'Lichterkette ohne Animation');
+    await p.reload(); assert.strictEqual(await p.evaluate(() => document.documentElement.hasAttribute('data-eco')), true, 'bleibt nach dem Neustart'); assert.strictEqual(await p.evaluate(() => !!document.querySelector('#snow')), false, 'auch kein Schnee nach dem Start');
+    // Bildschirm ausschalten lassen: Wachhaltung wird nach der Zeit ohne Berührung gelöst
+    await p.evaluate(async () => { window.__rel = 0; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => ({ released: false, release() { this.released = true; window.__rel++; } }) } }); wakeLock = null; await keepAwake(); });
+    await p.evaluate(() => { state.eco.idle = 5; lastTouch = Date.now() - 2 * 60000; ecoIdleCheck(); }); assert.strictEqual(await p.evaluate(() => window.__rel), 0, 'nach 2 Minuten noch wach');
+    await p.evaluate(() => { lastTouch = Date.now() - 6 * 60000; ecoIdleCheck(); }); assert.strictEqual(await p.evaluate(() => window.__rel), 1, 'nach 6 Minuten wird die Wachhaltung gelöst');
+    await p.dispatchEvent('#title', 'pointerdown', { button: 0 }); await p.waitForFunction(() => !wakeLock.released); assert.strictEqual(await p.evaluate(() => wakeLock.released), false, 'Berührung hält wieder wach');
     await p.ctx.close();
   });
 

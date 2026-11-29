@@ -105,6 +105,25 @@ t('Lesbarkeit: Schrift auf Kategorie-Farben', () => {
   for (const col of ['#A10DBC', '#909090', '#CB7ADA', '#6E6E73', '#FF9F0A', '#34C759', '#30B0C7', '#5856D6'])
     assert.ok(K.contrast(K.textOn(col), col) >= 4.5, col + ' ' + K.contrast(K.textOn(col), col).toFixed(2));   // WCAG AA für normalen Text
 });
+t('Gesamtauswertung: CSV lesen (Anführungszeichen, Semikolon im Text) und mehrere Kassen zusammenrechnen', () => {
+  if (!K.parseExport) return;
+  const q = a => a.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';');
+  const mk = (n, t) => ['﻿' + q(['Stand', 'Produkt', 'Einzelpreis (€)', 'Anzahl', 'Umsatz (€)']), q(['Crêpes', 'Nutella; "extra"', '4,00', String(n), String(4 * n) + ',00']), q(['Crêpes', 'Pfand (pro Flasche)', '2,00', '1', '2,00']), q(['Crêpes', 'SUMME', '', '', '0,00']), '',
+    q(['Bon-Nr.', 'Zeit', 'Stand', 'Artikel', 'Summe (€)', 'Gegeben (€)', 'Rückgeld (€)', 'Status', 'Zahlart', 'Spende (€)', 'Kassenstand danach (€)']),
+    q(['1', t, 'Crêpes', n + '× Nutella', String(4 * n) + ',00', '20,00', '0,00', 'gültig', 'Bar', '0,50', '0,00']), q(['2', t, 'Crêpes', 'Spende (ohne Einkauf)', '0,00', '2,00', '0,00', 'gültig', 'PayPal', '2,00', '0,00']), q(['3', t, 'Crêpes', '1× Nutella', '4,00', '4,00', '0,00', 'storniert', 'Bar', '0,00', '0,00'])].join('\r\n');
+  const a = K.parseExport(mk(3, '28.11.2026, 17:10:05'), 'a.csv'), b = K.parseExport(mk(2, '28.11.2026, 18:40:00'), 'b.csv');
+  assert.ok(a.ok && a.products.length === 2 && a.products[0].name === 'Nutella; "extra"' && a.sales.length === 3 && a.sales[2].void && a.sales[1].donation && a.sales[0].tip === 50, JSON.stringify(a.products));
+  assert.strictEqual(a.sales[0].t, new Date(2026, 10, 28, 17, 10, 5).getTime());
+  const A = K.combineExports([a, b]);
+  assert.deepStrictEqual([A.buchungen, A.spenden, A.rev, A.bar, A.paypal, A.tip, A.items], [2, 2, 2000, 2000, 0, 500, 5], 'Storno und Spenden zählen nicht zum Umsatz');   // 12,00 + 8,00; Spenden je Datei 0,50 + 2,00 = 2,50, zusammen 5,00
+  assert.strictEqual(A.productList[0].n, 5); assert.strictEqual(A.peak.n, 1); assert.ok(A.rushList.length >= 3, 'halbe Stunden von 17:00 bis 18:30');
+  const same = K.combineExports([a, K.parseExport(mk(3, '28.11.2026, 17:10:05'), 'a-kopie.csv')]); assert.strictEqual(same.files[1].dup, 'a.csv', 'gleiche Buchungen erkannt');
+  assert.ok(!K.parseExport('a;b\r\n1;2', 'x').ok, 'fremde CSV wird abgelehnt');
+  const csv = K.mergedCsv(A), lines = K.mergedLines(A);
+  assert.ok(csv.startsWith('﻿"Gesamtauswertung"') && csv.includes('"Nutella; ""extra""";"4,00";"5"'), csv.slice(0, 200));
+  assert.ok(lines.every(l => !/[−→]/.test(l.t)), 'nur Zeichen, die das PDF kann'); assert.ok(Buffer.from(K.makePdf(lines, { w: 595.28, h: 841.89, m: 36, fs: 10, lh: 12.5 })).toString('latin1').startsWith('%PDF-'));
+  n++; console.log('ok  Gesamtauswertung: CSV lesen und mehrere Kassen zusammenrechnen');
+});
 t('Bestellnummern je Sparte, pro Tag neu', () => {
   if (!K.nextOrder) return;
   let r = K.nextOrder(null, 'crepes', 'C', '2026-11-26'); assert.strictEqual(r.no, 'C1');

@@ -84,7 +84,7 @@
     win.document.querySelectorAll('meta[name=theme-color]').forEach((m, i) => { if (i) m.remove(); else { m.removeAttribute('media'); m.setAttribute('content', v['--bg']); } });
     const b = win.document.body;
     if (b) { b.classList.toggle('theme-xmas', !!t.xmas); }
-    if (t.xmas && d.snow && !de.hasAttribute('data-nosnow')) startSnow(); else stopSnow();   // Küchenanzeige: data-nosnow
+    if (t.xmas && d.snow && !de.hasAttribute('data-nosnow') && !de.hasAttribute('data-eco')) startSnow(); else stopSnow();   // Küchenanzeige: data-nosnow
   }
   // Wechsel des Systemmodus (Automatik) mitverfolgen
   function watch(getDesign) {
@@ -96,7 +96,7 @@
   function boot() {
     if (!win) return;
     const KEY = /\/kasse-test\//.test(win.location.pathname) ? 'kasse-test-v2' : 'kasse-v2';
-    let d = null; try { d = (JSON.parse(win.localStorage.getItem(KEY)) || {}).design; } catch (e) {}
+    let d = null; try { const st = JSON.parse(win.localStorage.getItem(KEY)) || {}; d = st.design; if (st.eco && st.eco.on) win.document.documentElement.setAttribute('data-eco', ''); } catch (e) {}
     apply(d); watch(() => { try { return (JSON.parse(win.localStorage.getItem(KEY)) || {}).design; } catch (e) { return null; } });
   }
   if (win) { boot(); if (win.document.readyState === 'loading') win.document.addEventListener('DOMContentLoaded', () => { const d = (() => { try { return (JSON.parse(win.localStorage.getItem(/\/kasse-test\//.test(win.location.pathname) ? 'kasse-test-v2' : 'kasse-v2')) || {}).design; } catch (e) { return null; } })(); apply(d); }); }

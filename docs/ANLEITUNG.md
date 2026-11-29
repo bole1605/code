@@ -1,6 +1,6 @@
 # Anleitung Kasse – Weihnachtsmarkt
 
-Stand dieser Anleitung: Version **v38** (die Versionsnummer steht oben rechts in der App).
+Stand dieser Anleitung: Version **v39** (die Versionsnummer steht oben rechts in der App).
 
 ---
 
@@ -203,6 +203,30 @@ Verwaltung → Karte **„Wartezeiten“** und **„Andrang nach Uhrzeit“**.
 ## 5l. Zahlenfelder: Taste C
 
 An den Ziffernblöcken (Bezahlen, Spende, Nummer des Märkchens) löscht **„C“** den ganzen Wert auf einmal. Das ⌫ löscht wie bisher nur die letzte Stelle.
+
+## 5m. Bestellnummer nachträglich ändern
+
+- **Im Reiter „Bestellungen“:** Bei einer offenen Bestellung auf **„Nr. ändern“** tippen, die neue Nummer eintippen, „Ändern“. Die Nummer ändert sich in der Bestellung, in der Buchung und im Bestellstatus.
+- **In der Verwaltung:** In der Buchungsliste hat jede Buchung mit Nummer die Taste **„Nr. ändern“**.
+- Die Nummer 0 und eine Nummer, die gerade bei einer anderen offenen oder abholbereiten Bestellung vergeben ist, sind gesperrt. Die eigene Nummer bleibt erlaubt. Eine schon ausgegebene (abgeholte) Nummer ist wieder frei.
+
+## 5n. Gesamtauswertung mehrerer Kassen
+
+Verwaltung → Karte **„Gesamtauswertung mehrerer Kassen“**. So rechnest du die Zahlen von mehreren Kassen (zum Beispiel drei iPads) zusammen:
+1. Auf **jeder Kasse** unter „Datensicherung“ → **„Zahlen speichern (Datei)“** die CSV-Datei erzeugen und aufs iPad (Dateien) oder per Teilen-Menü an die Kasse bringen, auf der du auswertest (zum Beispiel per AirDrop oder Mail).
+2. Auf dieser Kasse **„CSV-Dateien laden …“** und alle Dateien auswählen (auch mehrere auf einmal; auch die der eigenen Kasse).
+3. Die Karte zeigt sofort: Umsatz (bar, PayPal), Spenden, Ausgaben, Gewinn/Verlust, Kosten und Umsatz je Produkt, je Sparte, die meistverkauften Produkte und die stärkste Zeit.
+4. **„Gesamtauswertung (CSV)“** und **„Gesamtauswertung (PDF)“** speichern das Ergebnis mit allen Produkten, Ausgaben, Wartezeiten (gewichteter Durchschnitt) und dem Andrang je halbe Stunde.
+
+Wichtig: Dieselbe Datei wird nicht doppelt gezählt. Laden Sie von einer Kasse zwei Dateien (zum Beispiel mittags und abends), zählen die Buchungen doppelt: die Karte weist dann auf „möglicherweise doppelt“ hin; entfernen Sie die ältere Datei mit „Entfernen“. Stornierte Buchungen und Spenden zählen nicht zum Umsatz. Die Daten der eigenen Kasse werden nicht verändert; die geladenen Dateien bleiben bis zum „Entfernen“ gespeichert, sind aber nicht in der Sicherung.
+
+## 5o. Stromsparen
+
+Verwaltung → Karte **„Stromsparen“**.
+- **Stromsparmodus:** schaltet Animationen (Schnee, Lichterkette, Effekte) und die Bildschirm-Hintergründe (Logo, Weihnachtsmarkt) ab; die Bestellanzeige aktualisiert seltener.
+- **Bildschirm ausschalten lassen:** Die Kasse hält den Bildschirm sonst immer an. Hier darf er nach 5, 10 oder 20 Minuten ohne Berührung ausgehen; ein Tipp weckt ihn wieder. Die Bestellanzeige auf einem Monitor bleibt an.
+- **Immer aktiv:** Die Töne halten die Audio-Technik des iPads nur für den Moment des Signals wach (außer im Modus „Dauerhaft bereit“), und die Seiten arbeiten nur, solange sie sichtbar sind.
+- **Tipps für das iPad:** Helligkeit herunter, **Dunkelmodus** (Verwaltung → Design), **Stromsparmodus von iPadOS** einschalten (Einstellungen → Batterie), WLAN/Bluetooth abschalten, wenn nicht gebraucht (die Kasse läuft ohne Internet; dazu das iPad **vor dem Markt einmal mit Netz öffnen**), und ein Ladegerät oder eine Powerbank am Stand.
 
 ## 5d. Kassensturz und Kassenbericht
 
