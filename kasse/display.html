@@ -135,7 +135,7 @@ document.addEventListener('click', e => {
 if (chan) chan.onmessage = () => { chips(); render(); };
 window.addEventListener('storage', e => { if (e.key === ORD_KEY || e.key === KEY) { chips(); render(); } });
 window.addEventListener('hashchange', () => { filter = decodeURIComponent(location.hash.slice(1)) || 'all'; known = null; chips(); render(); });
-setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); render(); }, 15000);
+setInterval(() => { if (document.hidden) return; $('#clock').textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); render(); }, mainState().eco && mainState().eco.on ? 60000 : 15000);
 $('#clock').textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 // Bildschirm bleibt an
 let wl = null; async function awake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && (!wl || wl.released)) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }

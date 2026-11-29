@@ -33,7 +33,7 @@ const DEFAULT_STANDS = [
     ]},
   ]},
 ];
-const VERSION = 38;
+const VERSION = 39;
 // Fokus ins erste Feld – aber nur, wenn die Eingabe nicht schon in einem anderen Feld des Fensters begonnen hat
 const focusFirst = sel => setTimeout(() => { const el = document.querySelector(sel), d = el.closest('dialog'); if (!d.contains(document.activeElement) || document.activeElement === d) el.focus(); }, 50);
 // Test- und Live-Version liegen auf derselben Domain: getrennter Speicher, damit sich die Daten nie vermischen
@@ -52,7 +52,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const PALETTE = Kasse.PALETTE;   // Logo-Farben; kein Rot: Rot ist für Löschen/Storno/Minus reserviert
 
 const RC_DEFAULT = { name: 'Evangelische Kirchengemeinde Kleinglattbach', addr: 'Kirchstraße 15; 71665 Vaihingen an der Enz', foot: 'Vielen Dank, Guten Appetit & frohe Weihnachten!' };
-let state = { design: { theme: 'standard', mode: 'auto', accent: null, logo: 'low', snow: true }, mig23: false, sound: { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: { booked: 'horn', ready: 'hell' }, mode: 'short' }, kitchen: { on: true }, orderNo: { day: '', seq: {} }, orderMode: 'manual', orderOff: {}, exp: [], adj: {}, times: {}, moves: [], counts: [], lock: null, mig20: false, share: { on: true }, lastBackup: null, mig17: false, rec: null, stand: DEFAULT_STANDS[0].id, cart: {}, sales: [], seq: 0, pw: null, backup: null, migrated: false, catalog: null, vat: { on: false }, tip: { on: true }, cash: { start: 0, at: null }, ppMode: null, paypal: '', receipt: { on: true, name: RC_DEFAULT.name, addr: RC_DEFAULT.addr, tax: '', foot: RC_DEFAULT.foot } };
+let state = { design: { theme: 'standard', mode: 'auto', accent: null, logo: 'low', snow: true }, mig23: false, sound: { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: { booked: 'horn', ready: 'hell' }, mode: 'short' }, kitchen: { on: true }, orderNo: { day: '', seq: {} }, orderMode: 'manual', orderOff: {}, exp: [], adj: {}, times: {}, merge: { files: [] }, eco: { on: false, idle: 0 }, moves: [], counts: [], lock: null, mig20: false, share: { on: true }, lastBackup: null, mig17: false, rec: null, stand: DEFAULT_STANDS[0].id, cart: {}, sales: [], seq: 0, pw: null, backup: null, migrated: false, catalog: null, vat: { on: false }, tip: { on: true }, cash: { start: 0, at: null }, ppMode: null, paypal: '', receipt: { on: true, name: RC_DEFAULT.name, addr: RC_DEFAULT.addr, tax: '', foot: RC_DEFAULT.foot } };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 let STANDS, ALL = {};
 function setCatalog(c) {
@@ -128,17 +128,26 @@ function orderFromSale(s) {
 let manualNo = null;   // von Hand eingegebene Nummer des Märkchens (wird beim Verbuchen verbraucht)
 const hasOrderItems = () => Object.entries(cart()).some(([id, n]) => n > 0 && !isPfand(id));
 const normNo = v => String(v).replace(/^0+(?=\d)/, '');
-const noTaken = v => readOrders().orders.some(o => o.status !== 'done' && normNo(o.no) === normNo(v));   // offen oder fertig, noch nicht abgeholt
-let nv = '';
+const noTaken = (v, exceptId) => readOrders().orders.some(o => o.status !== 'done' && normNo(o.no) === normNo(v) && (!exceptId || ordId(o) !== exceptId));   // offen oder fertig, noch nicht abgeholt
+let nv = '', numTarget = null;   // numTarget: Nummer einer bestehenden Bestellung ändern { id, no, n }
 function numUpdate() {
-  const taken = nv && noTaken(nv);
+  const taken = nv && noTaken(nv, numTarget && numTarget.id);
   $('#n-val').textContent = nv || '–';
   $('#n-err').textContent = taken ? 'Diese Nummer ist noch in Gebrauch (offen oder abholbereit).' : '';
   const zero = !!nv && /^0+$/.test(nv);
   if (zero) $('#n-err').textContent = 'Die Nummer 0 ist gesperrt.';
   $('#n-ok').disabled = !nv || taken || zero;
 }
-function numOpen() { nv = ''; numUpdate(); $('#num-dlg').showModal(); }
+function numOpen(target) {
+  numTarget = target || null; nv = ''; $('#n-title').textContent = numTarget ? `Neue Nummer für ${numTarget.no}` : 'Nummer des Märkchens'; $('#n-ok').textContent = numTarget ? 'Ändern' : 'Verbuchen';
+  numUpdate(); $('#num-dlg').showModal();
+}
+function renumber(t, newNo) {   // Nummer einer Bestellung ändern: in der Bestellung und in der Buchung
+  const o = readOrders(), x = o.orders.find(y => ordId(y) === t.id); const old = x ? x.no : t.no;
+  if (x) x.no = newNo;
+  const s = state.sales.find(z => (x && z.oid === x.id) || (z.on === old && z.n === t.n)); if (s) s.on = newNo;
+  writeOrders(o); save(); renderAdmin(); renderOrders(); infoToast(`Nummer geändert: ${old} → ${newNo}`);
+}
 function numKey(k) { if (k === 'clear') nv = ''; else if (k === 'back') nv = nv.slice(0, -1); else if (nv.length < 4) nv += k; numUpdate(); }
 function assignOrder(s) {   // Bestellnummer vergeben (nur für echte Bestellungen, nicht für Spenden oder reine Pfand-Rückgabe)
   if (s.donation || (state.orderOff || {})[s.stand] || !Object.entries(s.lines).some(([id, n]) => n > 0 && !isPfand(id))) return;
@@ -162,7 +171,7 @@ function renderOrders() {
   const all = readOrders().orders.filter(o => !state.lock || o.st === state.lock).sort((x, y) => x.t - y.t);
   const open = all.filter(o => o.status === 'open'), ready = all.filter(o => o.status === 'ready');
   $('#ord-open').innerHTML = open.length ? open.map(o => `<div class="ord" style="--c:${esc(o.col || '#A10DBC')}"><div class="ord-h"><b>${esc(o.no)}</b><span>${esc(o.sl)}</span><time>${ordMins(o.t)} min</time></div>
-    <div class="ord-i">${o.items.map(([n, q]) => `${q}× ${esc(n)}`).join(', ')}</div><button class="btn primary" data-ord-done="${esc(ordId(o))}">Fertig</button></div>`).join('') : '<p class="muted">Keine offenen Bestellungen</p>';
+    <div class="ord-i">${o.items.map(([n, q]) => `${q}× ${esc(n)}`).join(', ')}</div><div class="ord-b"><button class="btn primary" data-ord-done="${esc(ordId(o))}">Fertig</button><button class="btn" data-ord-ren="${esc(ordId(o))}">Nr. ändern</button></div></div>`).join('') : '<p class="muted">Keine offenen Bestellungen</p>';
   $('#ord-ready-h').hidden = !ready.length;
   $('#ord-ready').innerHTML = ready.map(o => `<button class="rd" style="--c:${esc(o.col || '#909090')}" data-ord-pick="${esc(ordId(o))}">${esc(o.no)} <small>abgeholt</small></button>`).join('');
   $('#ord-undo').disabled = !ordUndo.length;
@@ -605,7 +614,7 @@ function renderAdmin() {
       ${E.some(x => x.stand) ? '<div class="exp-by">' + standIds().map(id => `<div class="sum-row"><span>${esc(labelOf(id))}</span><span>${euro(rev[id] || 0)} − ${euro(sumE(id))} · ${cnt[id] || 0} Produkte · Kosten ${per(sumE(id), cnt[id] || 0)} je Produkt</span><b>${euro((rev[id] || 0) - sumE(id))}</b></div>`).join('') + (general ? `<div class="sum-row"><span>Allgemein</span><span>keiner Sparte zugeordnet, nicht aufgeteilt</span><b>${euro(-general)}</b></div>` : '') + '</div>' : ''}
       ${state.exp.length ? '<div class="mv-list">' + [...state.exp].reverse().map(x => `<div class="mv${x.void ? ' void' : ''}"><span>${fmtTS(x.t)} · ${esc(x.note)} · ${x.stand ? esc(labelOf(x.stand)) : 'Allgemein'}${x.cash ? ' · aus der Kasse' : ''}${x.void ? ' · <span class="tag">storniert</span>' : ''}</span><b>${euro(x.amt)}</b><button class="btn sm ${x.void ? '' : 'destructive'}" data-expvoid="${x.id}">${x.void ? 'Aufheben' : 'Stornieren'}</button></div>`).join('') + '</div>' : ''}
       <div class="actions-card" style="padding:0;margin-top:12px"><button class="btn primary" id="exp-open">Ausgabe erfassen …</button></div>`; }
-  harvestTimes(); renderStats();
+  harvestTimes(); renderStats(); renderMerge(); renderEco();
   $('#restore').hidden = !state.backup;
   const lb = state.lastBackup, since = state.sales.filter(s => s.t > (lb || 0)).length;
   $('#backup-status').textContent = lb ? `Letzte Sicherung: ${fmtTS(lb)} · seitdem ${since} neue ${since === 1 ? 'Buchung' : 'Buchungen'}` : `Noch keine Sicherung erstellt (${state.sales.length} Buchungen auf diesem Gerät).`;
@@ -622,7 +631,7 @@ function renderAdmin() {
       </div>
       <b class="sale-sum">${euro(s.total)}</b>
       <div class="sale-btns">${state.receipt.on ? `<button class="btn" data-share="${s.n}">QR / Mail</button><button class="btn" data-pdf="${s.n}">PDF</button><button class="btn" data-print="${s.n}">Drucken</button>` : ''}
-      <button class="btn ${s.void ? '' : 'destructive'}" data-void="${s.n}">${s.void ? 'Storno aufheben' : 'Stornieren'}</button></div>
+      ${s.on && !s.void ? `<button class="btn" data-ren="${s.n}">Nr. ändern</button>` : ''}<button class="btn ${s.void ? '' : 'destructive'}" data-void="${s.n}">${s.void ? 'Storno aufheben' : 'Stornieren'}</button></div>
     </div>`).join('') : '<p class="empty">Noch keine Buchungen.</p>';
 }
 
@@ -820,6 +829,7 @@ document.addEventListener('click', async e => {
   if (t.id === 'kitchen-open') { kitchenOpen(); return; }
   if (t.id === 'kitchen-close') { kitchenClose(); return; }
   if (t.dataset.tab) { setAsideTab(t.dataset.tab); return; }
+  if (t.dataset.ordRen) { const x = readOrders().orders.find(y => ordId(y) === t.dataset.ordRen); if (x) numOpen({ id: ordId(x), no: x.no, n: x.n }); return; }
   if (t.dataset.ordDone) { setOrdStatus(t.dataset.ordDone, 'ready', true); return; }
   if (t.dataset.ordPick) { setOrdStatus(t.dataset.ordPick, 'done', true); return; }
   if (t.id === 'ord-undo') { const u = ordUndo.pop(); if (u) setOrdStatus(u.id, u.prev, false); return; }
@@ -840,8 +850,14 @@ document.addEventListener('click', async e => {
   if (t.id === 'rep-pdf') { reportPdf(); return; }
   if (t.id === 'rep-print') { reportPrint(); return; }
   if (D.rep) { reportPdf(D.rep); return; }
+  if (D.ren) { const s = state.sales.find(z => z.n === +D.ren); if (s && s.on) { const x = readOrders().orders.find(y => s.oid ? y.id === s.oid : y.no === s.on && y.n === s.n); numOpen({ id: x ? ordId(x) : null, no: s.on, n: s.n }); } return; }
   if (D.disc) { discOpen(D.disc); return; }
   if (t.id === 'disc-cancel') { $('#disc-dlg').close(); return; }
+  if (t.id === 'merge-add') { document.querySelector('#merge-file').click(); return; }
+  if (t.id === 'merge-csv') { mergeExport('csv'); return; }
+  if (t.id === 'merge-pdf') { mergeExport('pdf'); return; }
+  if (t.id === 'merge-clear') { if (await ask('Alle geladenen Dateien entfernen?', 'Die Gesamtauswertung wird geleert. Die Daten dieses Geräts bleiben unverändert.', 'Entfernen')) { state.merge.files = []; save(); renderMerge(); } return; }
+  if (D.mdel !== undefined) { state.merge.files.splice(+D.mdel, 1); save(); renderMerge(); return; }
   if (t.id === 'exp-open') { expOpen(); return; }
   if (t.id === 'exp-cancel') { $('#exp-dlg').close(); return; }
   if (D.expvoid) { const x = state.exp.find(m => m.id === D.expvoid); if (!x) return;
@@ -884,8 +900,8 @@ document.addEventListener('click', async e => {
   else if (t.dataset.key) key(t.dataset.key);
   else if (t.dataset.quick) { target = 'given'; given = t.dataset.quick === 'total' ? (cartTotal() / 100).toFixed(2).replace('.', ',').replace(/,00$/, '') : t.dataset.quick; payUpdate(); }
   else if (t.dataset.nkey) numKey(t.dataset.nkey);
-  else if (t.id === 'n-ok') { manualNo = normNo(nv); $('#num-dlg').close(); book(); }
-  else if (t.id === 'n-cancel') { $('#num-dlg').close(); }
+  else if (t.id === 'n-ok') { if (numTarget) { const tg = numTarget; numTarget = null; $('#num-dlg').close(); renumber(tg, normNo(nv)); } else { manualNo = normNo(nv); $('#num-dlg').close(); book(); } }
+  else if (t.id === 'n-cancel') { numTarget = null; $('#num-dlg').close(); }
   else if (t.id === 'p-ok') book();
   else if (t.id === 'p-cancel') $('#pay-dlg').close();
   else if (t.id === 'admin-close') hideAdmin();
@@ -964,6 +980,43 @@ $('#disc-form').addEventListener('submit', e => {
     a[discId] = t === 'pct' ? { t: 'pct', v: v / 100 } : { t: 'eur', v }; }
   save(); $('#disc-dlg').close(); update();
 });
+// --- Gesamtauswertung: CSV-Dateien mehrerer Kassen laden und zusammenführen
+function renderMerge() {
+  const F = state.merge.files, A = Kasse.combineExports(F);
+  const sr = (l, m, b) => `<div class="sum-row"><span>${esc(l)}</span><span>${esc(m || '')}</span><b>${b}</b></div>`;
+  $('#merge-card').innerHTML = `<h3>Gesamtauswertung mehrerer Kassen</h3>
+    <small class="muted">Auf jeder Kasse unter „Datensicherung“ → „Zahlen speichern (Datei)“ die CSV-Datei erzeugen, die Dateien aller Kassen hier laden. Die Auswertung rechnet sie zusammen. Die Daten dieses Geräts werden dabei nicht verändert.</small>
+    <input type="file" id="merge-file" accept=".csv,text/csv,text/plain" multiple hidden>
+    <div class="actions-card" style="padding:0;margin-top:10px"><button class="btn primary" id="merge-add">CSV-Dateien laden …</button>${F.length ? '<button class="btn" id="merge-csv">Gesamtauswertung (CSV)</button><button class="btn" id="merge-pdf">Gesamtauswertung (PDF)</button><button class="btn destructive" id="merge-clear">Alle entfernen</button>' : ''}</div>
+    <small class="muted" id="merge-msg"></small>
+    ${F.length ? `<div class="mv-list">${A.files.map((f, i) => `<div class="mv"><span>${esc(f.name)} · ${f.n} ${f.n === 1 ? 'Buchung' : 'Buchungen'} · ${euro(f.rev)}${f.dup ? ` · <span class="tag">möglicherweise doppelt zu ${esc(f.dup)}</span>` : ''}</span><b></b><button class="btn sm" data-mdel="${i}">Entfernen</button></div>`).join('')}</div>
+    <div class="stat-h">Gesamt</div>
+    ${sr('Umsatz', `${A.buchungen} Buchungen · ${A.items} Produkte`, euro(A.rev))}${sr('davon Bar', '', euro(A.bar))}${sr('davon PayPal', '', euro(A.paypal))}${A.tip ? sr('Spenden', 'nicht im Umsatz', euro(A.tip)) : ''}
+    ${A.exp ? sr('− Ausgaben', `${A.expRows.length} Posten`, euro(-A.exp)) + `<div class="sum-row total"><span>${A.result >= 0 ? 'Gewinn' : 'Verlust'}</span><span>Umsatz − Ausgaben</span><b class="${A.result >= 0 ? 'ok' : 'bad'}">${euro(A.result)}</b></div>` : ''}
+    ${A.items ? sr('Kosten je Produkt', 'Ausgaben ÷ Produkte', euro(Math.round(A.exp / A.items))) + sr('Umsatz je Produkt', '', euro(Math.round(A.rev / A.items))) : ''}
+    <div class="stat-h">Sparten</div>${Object.keys(A.stands).map(s => sr(s, `${A.stands[s].n} Buchungen · ${A.stands[s].items} Produkte${A.stands[s].exp ? ' · Ausgaben ' + euro(A.stands[s].exp) : ''}`, euro(A.stands[s].rev))).join('')}
+    <div class="stat-h">Meistverkauft</div>${A.productList.filter(p => p.n > 0 && !/^(Pfand|Mengenrabatt:|Rabatt|Gratis:)/.test(p.name)).slice(0, 8).map(p => sr(p.name, p.st + ' · ' + p.n + ' ×', euro(p.rev))).join('')}
+    ${A.peak ? `<div class="stat-h">Andrang</div><small class="muted">Stärkste Zeit über alle Kassen: <b>${hhmm(A.peak.b)}–${hhmm(A.peak.b + 1)} Uhr</b> mit ${A.peak.n} Buchungen.</small>` : ''}` : ''}`;
+}
+async function mergeLoad(files) {
+  const msgs = []; let added = 0;
+  for (const f of files) {
+    let text = ''; try { text = await f.text(); } catch (e) { msgs.push(`${f.name}: nicht lesbar`); continue; }
+    const p = Kasse.parseExport(text, f.name);
+    if (!p.ok || (!p.sales.length && !p.products.length)) { msgs.push(`${f.name}: keine Kassen-CSV`); continue; }
+    if (state.merge.files.some(x => x.hash === p.hash)) { msgs.push(`${f.name}: schon geladen`); continue; }
+    state.merge.files.push(p); added++;
+  }
+  save(); renderMerge();
+  $('#merge-msg').textContent = [added ? `${added} ${added === 1 ? 'Datei' : 'Dateien'} geladen.` : '', ...msgs].filter(Boolean).join(' ');
+}
+async function mergeExport(kind) {
+  const A = Kasse.combineExports(state.merge.files), d = new Date(), p = k => String(k).padStart(2, '0'), st = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  const file = kind === 'pdf' ? new File([Kasse.makePdf(Kasse.mergedLines(A), { w: 595.28, h: 841.89, m: 36, fs: 10, lh: 12.5 })], `gesamtauswertung-${st}.pdf`, { type: 'application/pdf' }) : new File([Kasse.mergedCsv(A)], `gesamtauswertung-${st}.csv`, { type: 'text/csv' });
+  await deliver(file, 'Gesamtauswertung');
+}
+document.addEventListener('change', e => { if (e.target.id === 'merge-file') { const fs = [...e.target.files]; e.target.value = ''; mergeLoad(fs); } });
+
 // --- Wartezeiten und Andrang
 const fmtDur = ms => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')} min`; };
 const hhmm = b => `${String(Math.floor(b / 2)).padStart(2, '0')}:${b % 2 ? '30' : '00'}`;
@@ -1046,7 +1099,7 @@ function reportLines(c) {
     l(''); l('AUSGABEN', true);
     E.forEach(x => lr('  ' + fmtTS(x.t) + ' ' + x.note + (x.stand ? ' (' + labelOf(x.stand) + ')' : ''), money(-x.amt)));
     const nIt = Object.values(cnt).reduce((x, y) => x + y, 0);
-    lr('Ausgaben gesamt', money(-et), true); lr('Verkaufte Produkte (ohne Pfand)', String(nIt)); lr('Kosten je verkauftem Produkt', nIt > 0 ? money(Math.round(et / nIt)) : '–'); lr(rt - et >= 0 ? 'Gewinn (Einnahmen − Ausgaben)' : 'Verlust (Einnahmen − Ausgaben)', money(rt - et), true);
+    lr('Ausgaben gesamt', money(-et), true); lr('Verkaufte Produkte (ohne Pfand)', String(nIt)); lr('Kosten je verkauftem Produkt', nIt > 0 ? money(Math.round(et / nIt)) : '–'); lr(rt - et >= 0 ? 'Gewinn (Einnahmen - Ausgaben)' : 'Verlust (Einnahmen - Ausgaben)', money(rt - et), true);
   }
   lr('  davon bar bezahlt', money(pay.bar)); lr('  davon PayPal (nicht im Bargeld)', money(pay.paypal));
   if (state.vat.on) { l(''); l('Enthaltene Mehrwertsteuer:'); Object.keys(gr).sort((x, y) => x - y).forEach(r => lr(`  Satz ${pct(r)}  (brutto ${money(gr[r])})`, money(vatPart(gr[r], +r)))); }
@@ -1167,6 +1220,10 @@ function showToast(s) {
   $('#toast').innerHTML = `${s.on ? `<b class="ono">${esc(s.on)}</b>` : ''}<span>${s.donation ? 'Spende' : 'Bon'} #${s.n} gebucht · ${new Date(s.t).toLocaleTimeString('de-DE')}</span>${btns}<button id="toast-x" aria-label="Schließen">✕</button>`;
   $('#toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 12000);
 }
+function infoToast(text) {   // kurze Meldung unten
+  $('#toast').innerHTML = `<span>${esc(text)}</span><button id="toast-x" aria-label="Schließen">✕</button>`;
+  $('#toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 6000);
+}
 function openReceiptHead() {
   const R = state.receipt;
   $('#r-name').value = R.name; $('#r-addr').value = R.addr; $('#r-tax').value = R.tax; $('#r-foot').value = R.foot;
@@ -1195,6 +1252,8 @@ $('#order-mode').addEventListener('change', e => { state.orderMode = e.target.va
 $('#sound-mode').addEventListener('change', e => { state.sound.mode = e.target.value; Sound.setup(state.sound); save(); Sound.unlock(); Sound.play('booked', true); });
 $('#sound-booked').addEventListener('change', e => { state.sound.tones = Object.assign({}, state.sound.tones, { booked: e.target.checked }); Sound.setup(state.sound); save(); });
 $('#sound-ready').addEventListener('change', e => { state.sound.tones = Object.assign({}, state.sound.tones, { ready: e.target.checked }); Sound.setup(state.sound); save(); });
+$('#eco-toggle').addEventListener('change', e => { state.eco.on = e.target.checked; save(); ecoApply(); });
+$('#eco-idle').addEventListener('change', e => { state.eco.idle = +e.target.value; save(); ecoIdleCheck(); });
 $('#kitchen-toggle').addEventListener('change', e => { state.kitchen.on = e.target.checked; save(); kitchenBadge(); renderAdmin(); });
 $('#share-toggle').addEventListener('change', e => { state.share.on = e.target.checked; save(); renderAdmin(); });
 $('#rc-toggle').addEventListener('change', e => { state.receipt.on = e.target.checked; save(); renderAdmin(); });
@@ -1217,9 +1276,19 @@ $('#title').addEventListener('pointerdown', () => { const n = Date.now(); taps =
 kitchenBadge();
 if (IS_TEST) { document.body.classList.add('is-test'); document.title = 'Kasse TEST'; }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}   // iPadOS/Android sollen die Daten nicht von selbst löschen
+// Stromsparen: Bildschirm darf nach einer Zeit ohne Berührung ausgehen; Animationen und Hintergrundebenen lassen sich abschalten
+let lastTouch = Date.now();
+function ecoApply() { document.documentElement.toggleAttribute('data-eco', !!state.eco.on); Theme.apply(state.design); }
+function renderEco() { const el = $('#eco-toggle'); if (!el) return; el.checked = !!state.eco.on; $('#eco-idle').value = String(state.eco.idle || 0); }
+function ecoIdleCheck() {   // nach der eingestellten Zeit ohne Berührung die Wachhaltung lösen, dann darf iPadOS den Bildschirm ausschalten
+  const lim = (state.eco.idle || 0) * 60000;
+  if (lim && Date.now() - lastTouch > lim && wakeLock && !wakeLock.released) { try { wakeLock.release(); } catch (e) {} }
+}
+document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, { passive: true });
+setInterval(ecoIdleCheck, 30000);
 let wakeLock = null;                                                                                    // Bildschirm bleibt während des Verkaufs an
 async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
-document.addEventListener('visibilitychange', keepAwake); document.addEventListener('pointerdown', keepAwake, { passive: true }); keepAwake();
+document.addEventListener('visibilitychange', keepAwake); document.addEventListener('pointerdown', keepAwake, { passive: true }); keepAwake(); ecoApply();
 build();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
