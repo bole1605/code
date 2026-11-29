@@ -7,7 +7,7 @@
 //       'always' = dauerhaft bereit (ein stilles Audio läuft ständig): hörbar bei stumm, blockiert aber andere Musik
 (function (root) {
   const DEFAULT_PICK = { booked: 'horn', ready: 'hell' };
-  let ctx = null, cfg = { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: Object.assign({}, DEFAULT_PICK), mode: 'short' }, silent = null, player = null;
+  let idleT = 0, ctx = null, cfg = { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: Object.assign({}, DEFAULT_PICK), mode: 'short' }, silent = null, player = null;
   const cache = {};
   const modeOf = () => cfg.mode === 'off' || cfg.mode === 'always' ? cfg.mode : 'short';
   const setType = t => { try { if (root.navigator && root.navigator.audioSession) root.navigator.audioSession.type = t; } catch (e) {} };
@@ -85,6 +85,8 @@
     setType(modeOf() === 'always' ? 'playback' : 'auto');
     if (c.state !== 'running') c.resume().catch(() => {});
     schedule(c, seq, masterVol(), c.currentTime + 0.01);
+    clearTimeout(idleT); const end = seq.reduce((m, n) => Math.max(m, n.at + n.d), 0);
+    idleT = setTimeout(() => { if (ctx && modeOf() !== 'always' && ctx.state === 'running') ctx.suspend().catch(() => {}); }, (end + 0.8) * 1000);   // Audio-Hardware nach dem Ton wieder schlafen legen (spart Strom)
   }
 
   // Klang als WAV vorrechnen (Offline-Rendering), damit er wie ein kurzes Medium abgespielt werden kann

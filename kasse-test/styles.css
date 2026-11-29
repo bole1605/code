@@ -376,3 +376,10 @@ body.theme-xmas .foot{position:relative;z-index:2;color:#44505F}body.theme-xmas 
 .rush-bar{background:var(--fill);border-radius:6px;height:16px;overflow:hidden}.rush-bar i{display:block;height:100%;background:var(--brand);border-radius:6px;min-width:2px}
 .rush-row.peak .rush-bar i{background:var(--red)}.rush-row.peak .rush-t,.rush-row.peak .rush-n{font-weight:700}
 .rush-n{text-align:right}
+
+/* v39 */
+.ord-b{display:flex;gap:8px}.ord-b .btn{flex:1}
+
+/* v39: Stromsparmodus – keine Animationen, keine Hintergrundebenen */
+[data-eco] *,[data-eco] *::before,[data-eco] *::after{animation:none!important;transition:none!important}
+[data-eco] #wm,[data-eco] #xmas-scene,[data-eco] #snow{display:none!important}
