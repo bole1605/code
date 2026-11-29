@@ -33,7 +33,7 @@ const DEFAULT_STANDS = [
     ]},
   ]},
 ];
-const VERSION = 39;
+const VERSION = 40;
 // Fokus ins erste Feld – aber nur, wenn die Eingabe nicht schon in einem anderen Feld des Fensters begonnen hat
 const focusFirst = sel => setTimeout(() => { const el = document.querySelector(sel), d = el.closest('dialog'); if (!d.contains(document.activeElement) || document.activeElement === d) el.focus(); }, 50);
 // Test- und Live-Version liegen auf derselben Domain: getrennter Speicher, damit sich die Daten nie vermischen
@@ -52,7 +52,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const PALETTE = Kasse.PALETTE;   // Logo-Farben; kein Rot: Rot ist für Löschen/Storno/Minus reserviert
 
 const RC_DEFAULT = { name: 'Evangelische Kirchengemeinde Kleinglattbach', addr: 'Kirchstraße 15; 71665 Vaihingen an der Enz', foot: 'Vielen Dank, Guten Appetit & frohe Weihnachten!' };
-let state = { design: { theme: 'standard', mode: 'auto', accent: null, logo: 'low', snow: true }, mig23: false, sound: { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: { booked: 'horn', ready: 'hell' }, mode: 'short' }, kitchen: { on: true }, orderNo: { day: '', seq: {} }, orderMode: 'manual', orderOff: {}, exp: [], adj: {}, times: {}, merge: { files: [] }, eco: { on: false, idle: 0 }, moves: [], counts: [], lock: null, mig20: false, share: { on: true }, lastBackup: null, mig17: false, rec: null, stand: DEFAULT_STANDS[0].id, cart: {}, sales: [], seq: 0, pw: null, backup: null, migrated: false, catalog: null, vat: { on: false }, tip: { on: true }, cash: { start: 0, at: null }, ppMode: null, paypal: '', receipt: { on: true, name: RC_DEFAULT.name, addr: RC_DEFAULT.addr, tax: '', foot: RC_DEFAULT.foot } };
+let state = { design: { theme: 'standard', mode: 'auto', accent: null, logo: 'low', snow: true }, mig23: false, sound: { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: { booked: 'horn', ready: 'hell' }, mode: 'short' }, kitchen: { on: true }, orderNo: { day: '', seq: {} }, orderMode: 'manual', orderOff: {}, exp: [], adj: {}, times: {}, lastNo: '', merge: { files: [] }, eco: { on: false, idle: 0 }, moves: [], counts: [], lock: null, mig20: false, share: { on: true }, lastBackup: null, mig17: false, rec: null, stand: DEFAULT_STANDS[0].id, cart: {}, sales: [], seq: 0, pw: null, backup: null, migrated: false, catalog: null, vat: { on: false }, tip: { on: true }, cash: { start: 0, at: null }, ppMode: null, paypal: '', receipt: { on: true, name: RC_DEFAULT.name, addr: RC_DEFAULT.addr, tax: '', foot: RC_DEFAULT.foot } };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 let STANDS, ALL = {};
 function setCatalog(c) {
@@ -129,6 +129,8 @@ let manualNo = null;   // von Hand eingegebene Nummer des Märkchens (wird beim 
 const hasOrderItems = () => Object.entries(cart()).some(([id, n]) => n > 0 && !isPfand(id));
 const normNo = v => String(v).replace(/^0+(?=\d)/, '');
 const noTaken = (v, exceptId) => readOrders().orders.some(o => o.status !== 'done' && normNo(o.no) === normNo(v) && (!exceptId || ordId(o) !== exceptId));   // offen oder fertig, noch nicht abgeholt
+// Märkchen: Vorschlag = zuletzt vergebene Nummer + 1 (belegte werden übersprungen); ein Tipp genügt
+function nextFreeNo() { let k = (parseInt(state.lastNo, 10) || 0) + 1; for (let i = 0; i < 10000 && (k > 9999 || noTaken(k)); i++) k = k > 9998 ? 1 : k + 1; return String(k); }
 let nv = '', numTarget = null;   // numTarget: Nummer einer bestehenden Bestellung ändern { id, no, n }
 function numUpdate() {
   const taken = nv && noTaken(nv, numTarget && numTarget.id);
@@ -137,6 +139,8 @@ function numUpdate() {
   const zero = !!nv && /^0+$/.test(nv);
   if (zero) $('#n-err').textContent = 'Die Nummer 0 ist gesperrt.';
   $('#n-ok').disabled = !nv || taken || zero;
+  $('#n-free').hidden = !taken; if (taken) $('#n-free').textContent = `Bestellung ${normNo(nv)} jetzt als abgeholt markieren`;
+  const sug = numTarget ? '' : nextFreeNo(); $('#n-sug').hidden = !sug; $('#n-sug').textContent = sug ? `Nummer ${sug} verwenden` : '';
 }
 function numOpen(target) {
   numTarget = target || null; nv = ''; $('#n-title').textContent = numTarget ? `Neue Nummer für ${numTarget.no}` : 'Nummer des Märkchens'; $('#n-ok').textContent = numTarget ? 'Ändern' : 'Verbuchen';
@@ -168,10 +172,11 @@ let asideTab = 'bon', ordUndo = [];
 const ordMins = t => Math.max(0, Math.floor((Date.now() - t) / 60000));
 function renderOrders() {
   const pane = $('#ord-pane'); if (!pane || pane.hidden) return;
-  const all = readOrders().orders.filter(o => !state.lock || o.st === state.lock).sort((x, y) => x.t - y.t);
+  const fq = ($('#ord-find').value || '').trim();   // Suche nach der Nummer des Märkchens
+  const all = readOrders().orders.filter(o => (!state.lock || o.st === state.lock) && (!fq || String(o.no).includes(fq))).sort((x, y) => x.t - y.t);
   const open = all.filter(o => o.status === 'open'), ready = all.filter(o => o.status === 'ready');
   $('#ord-open').innerHTML = open.length ? open.map(o => `<div class="ord" style="--c:${esc(o.col || '#A10DBC')}"><div class="ord-h"><b>${esc(o.no)}</b><span>${esc(o.sl)}</span><time>${ordMins(o.t)} min</time></div>
-    <div class="ord-i">${o.items.map(([n, q]) => `${q}× ${esc(n)}`).join(', ')}</div><div class="ord-b"><button class="btn primary" data-ord-done="${esc(ordId(o))}">Fertig</button><button class="btn" data-ord-ren="${esc(ordId(o))}">Nr. ändern</button></div></div>`).join('') : '<p class="muted">Keine offenen Bestellungen</p>';
+    <div class="ord-i">${o.items.map(([n, q]) => `${q}× ${esc(n)}`).join(', ')}</div><div class="ord-b"><button class="btn primary" data-ord-done="${esc(ordId(o))}">Fertig</button><button class="btn" data-ord-ren="${esc(ordId(o))}">Nr. ändern</button></div></div>`).join('') : `<p class="muted">${fq ? 'Keine Bestellung mit dieser Nummer' : 'Keine offenen Bestellungen'}</p>`;
   $('#ord-ready-h').hidden = !ready.length;
   $('#ord-ready').innerHTML = ready.map(o => `<button class="rd" style="--c:${esc(o.col || '#909090')}" data-ord-pick="${esc(ordId(o))}">${esc(o.no)} <small>abgeholt</small></button>`).join('');
   $('#ord-undo').disabled = !ordUndo.length;
@@ -192,6 +197,7 @@ function setOrdStatus(id, status, remember) {
   stampOrder(x, status); x.status = status; writeOrders(o); harvestTimes(); if (status === 'ready') { knownReady.add(x.no); Sound.play('ready'); } renderOrders();
 }
 setInterval(renderOrders, 20000);
+$('#ord-find').addEventListener('input', renderOrders);
 // Wartezeiten sammeln: aus dem Bestellstatus (auch aus dem zweiten Fenster) in den dauerhaften Speicher übernehmen
 function harvestTimes() {
   let ch = false;
@@ -228,6 +234,7 @@ function kitchenOpen() { $('#k-frame').src = kitchenUrl(true); $('#kitchen-ov').
 function kitchenClose() { $('#kitchen-ov').hidden = true; $('#k-frame').src = 'about:blank'; document.body.classList.remove('noscroll'); kitchenBadge(); }
 
 const stand = () => STANDS.find(s => s.id === state.stand);
+const lastSale = () => [...state.sales].reverse().find(s => s.stand === state.stand && !s.void && !s.donation && Object.keys(s.lines).some(id => ALL[id] && !id.startsWith('disc:')));
 const cart = () => state.cart[state.stand] || (state.cart[state.stand] = {});
 // Rabatte: Mengenrabatt (am Produkt: ab N Stück gilt ein anderer Stückpreis) und Rabatt am Bon (Prozent, Betrag, Gratis). Sie erscheinen als eigene Zeilen mit negativem Betrag.
 const adjOf = () => (state.adj[state.stand] = state.adj[state.stand] || {});
@@ -342,7 +349,7 @@ function update() {
     <li><span class="bl-n">${c[it.id]}×</span>${it.kind !== 'pfand' && it.price > 0 ? `<button class="bl-name" data-disc="${it.id}" aria-label="Rabatt für ${esc(it.name)}">${esc(it.name)}${adjOf()[it.id] ? ' ✎' : ''}</button>` : `<span class="bl-name">${esc(it.name)}</span>`}
     <span class="bl-sum">${priceTxt(c[it.id] * it.price)}</span>
     <button class="bl-minus" data-sub="${it.id}" aria-label="${esc(it.name)} entfernen">−</button></li>`).join('') + cartDisc().map(d => `<li class="bl-disc"><span class="bl-n"></span><span class="bl-name">${esc(d.name)}</span><span class="bl-sum">${euro(d.amt)}</span><span></span></li>`).join('')
-    : '<li class="empty">Kachel antippen, um einen Artikel hinzuzufügen</li>';
+    : `<li class="empty">Kachel antippen, um einen Artikel hinzuzufügen${(() => { const s = lastSale(); return s ? `<button class="btn again" data-again>Wie zuletzt: ${esc(lineText(s).replace(/, \d+× (Rabatt|Mengenrabatt|Gratis)[^,]*/g, '').slice(0, 60))}</button>` : ''; })()}</li>`;
   const t = cartTotal();
   $('#bon-sum').textContent = euro(t);
   const bg = {}; for (const [id, n] of Object.entries(c)) if (ALL[id]) bg[ALL[id].vat] = (bg[ALL[id].vat] || 0) + n * ALL[id].price;
@@ -851,6 +858,13 @@ document.addEventListener('click', async e => {
   if (t.id === 'rep-print') { reportPrint(); return; }
   if (D.rep) { reportPdf(D.rep); return; }
   if (D.ren) { const s = state.sales.find(z => z.n === +D.ren); if (s && s.on) { const x = readOrders().orders.find(y => s.oid ? y.id === s.oid : y.no === s.on && y.n === s.n); numOpen({ id: x ? ordId(x) : null, no: s.on, n: s.n }); } return; }
+  if (D.discq) {   // Schnelltasten im Rabatt-Fenster: ein Tipp, fertig
+    const a = adjOf(), q = D.discq;
+    if (q === 'none') delete a[discId]; else if (q === 'free') a[discId] = { t: 'free' }; else a[discId] = { t: 'pct', v: +q.slice(4) };
+    save(); $('#disc-dlg').close(); update(); return;
+  }
+  if (D.again !== undefined) { const s = lastSale(); if (s) { const c = cart(); Object.entries(s.lines).forEach(([id, n]) => { if (ALL[id] && !id.startsWith('disc:')) c[id] = n; }); save(); update(); } return; }
+  if (D.jump) { const el = document.getElementById(D.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (D.disc) { discOpen(D.disc); return; }
   if (t.id === 'disc-cancel') { $('#disc-dlg').close(); return; }
   if (t.id === 'merge-add') { document.querySelector('#merge-file').click(); return; }
@@ -900,7 +914,12 @@ document.addEventListener('click', async e => {
   else if (t.dataset.key) key(t.dataset.key);
   else if (t.dataset.quick) { target = 'given'; given = t.dataset.quick === 'total' ? (cartTotal() / 100).toFixed(2).replace('.', ',').replace(/,00$/, '') : t.dataset.quick; payUpdate(); }
   else if (t.dataset.nkey) numKey(t.dataset.nkey);
-  else if (t.id === 'n-ok') { if (numTarget) { const tg = numTarget; numTarget = null; $('#num-dlg').close(); renumber(tg, normNo(nv)); } else { manualNo = normNo(nv); $('#num-dlg').close(); book(); } }
+  else if (t.id === 'n-sug') { manualNo = nextFreeNo(); state.lastNo = manualNo; $('#num-dlg').close(); book(); }
+  else if (t.id === 'n-free') {   // eine noch offene Bestellung mit dieser Nummer ist längst ausgegeben: abhaken, Nummer wird frei
+    const o = readOrders(); o.orders.forEach(x => { if (x.status !== 'done' && normNo(x.no) === normNo(nv) && (!numTarget || ordId(x) !== numTarget.id)) { stampOrder(x, 'done'); x.status = 'done'; } });
+    writeOrders(o); harvestTimes(); renderOrders(); numUpdate();
+  }
+  else if (t.id === 'n-ok') { if (numTarget) { const tg = numTarget; numTarget = null; $('#num-dlg').close(); renumber(tg, normNo(nv)); } else { manualNo = normNo(nv); state.lastNo = manualNo; $('#num-dlg').close(); book(); } }
   else if (t.id === 'n-cancel') { numTarget = null; $('#num-dlg').close(); }
   else if (t.id === 'p-ok') book();
   else if (t.id === 'p-cancel') $('#pay-dlg').close();

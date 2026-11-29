@@ -739,6 +739,40 @@ async function test(name, fn) {
     await p.ctx.close();
   });
 
+  if (feat('nextFreeNo')) await test('Weniger Tipps: Nummern-Vorschlag, belegte Nummer freigeben, Rabatt-Schnelltasten, „Wie zuletzt“, Nummernsuche, Sprungleiste', async errs => {
+    const p = await open(errs, '#crepes', { seed: { orderMode: 'manual' } });
+    const pay = async () => { await p.click('#pay'); await p.click('[data-quick="20"]'); await p.click('#p-ok'); await p.waitForSelector('#num-dlg[open]'); };
+    // 1. Nummern-Vorschlag: eine Berührung genügt, danach „letzte + 1“
+    await tap(p, 'c-nutella'); await pay(); assert.strictEqual(await txt(p, '#n-sug'), 'Nummer 1 verwenden'); await p.click('#n-sug');
+    assert.deepStrictEqual(await p.evaluate(() => [state.sales[0].on, document.querySelector('#num-dlg').open, state.lastNo]), ['1', false, '1']); await p.click('#toast-x').catch(() => {});
+    await tap(p, 'c-kaese'); await pay(); await p.click('[data-nkey="1"]'); await p.click('[data-nkey="1"]'); await p.click('#n-ok'); await p.click('#toast-x').catch(() => {});        // von Hand: 11
+    await tap(p, 'c-zimt'); await pay(); assert.strictEqual(await txt(p, '#n-sug'), 'Nummer 12 verwenden', 'letzte Nummer + 1'); 
+    // 2. belegte Nummer: ein Tipp gibt die alte Bestellung frei
+    await p.click('[data-nkey="1"]'); assert.strictEqual(await p.isVisible('#n-free'), true); assert.strictEqual(await p.isDisabled('#n-ok'), true);
+    await p.click('#n-free'); assert.deepStrictEqual(await p.evaluate(() => [readOrders().orders.find(o => o.no === '1').status, document.querySelector('#n-ok').disabled]), ['done', false], 'Bestellung 1 abgehakt, Nummer frei');
+    await p.click('#n-sug'); assert.strictEqual(await p.evaluate(() => state.sales[2].on), '12'); await p.click('#toast-x').catch(() => {});
+    // Vorschlag überspringt belegte Nummern
+    await p.evaluate(() => { state.lastNo = '10'; }); await tap(p, 'c-zimt'); await pay(); assert.strictEqual(await txt(p, '#n-sug'), 'Nummer 13 verwenden', '11 und 12 sind belegt'); await p.click('#n-cancel'); await p.click('#p-cancel').catch(() => {});
+    await p.evaluate(() => { document.querySelector('#pay-dlg').close(); }); await p.click('#clear');
+    // 3. Rabatt-Schnelltasten
+    await tap(p, 'c-nutella'); await p.click('[data-disc=c-nutella]'); await p.click('[data-discq="pct:25"]');
+    assert.deepStrictEqual(await p.evaluate(() => [document.querySelector('#disc-dlg').open, document.querySelector('#bon-sum').textContent.replace(/\s/g, '')]), [false, '3,00€'], '−25 % mit einem Tipp'); assert.ok((await txt(p, '#bon-lines')).includes('Rabatt 25 %'));
+    await p.click('[data-disc=c-nutella]'); await p.click('[data-discq="free"]'); assert.strictEqual((await txt(p, '#bon-sum')).replace(/\s/g, ''), '0,00€', 'Gratis mit einem Tipp');
+    await p.click('[data-disc=c-nutella]'); await p.click('[data-discq="none"]'); assert.strictEqual((await txt(p, '#bon-sum')).replace(/\s/g, ''), '4,00€', 'Rabatt zurück');
+    await p.click('#clear');
+    // 4. „Wie zuletzt“
+    assert.ok((await txt(p, '#bon-lines')).includes('Wie zuletzt: 1× Zimt und Zucker'), await txt(p, '#bon-lines')); await p.click('[data-again]');
+    assert.deepStrictEqual(await p.evaluate(() => cart()), { 'c-zimt': 1 }, 'Warenkorb wie bei der letzten Buchung'); assert.ok((await txt(p, '#bon-lines')).includes('1×'), 'Artikel auf dem Bon'); await p.click('#clear');
+    // 5. Nummernsuche im Reiter „Bestellungen“
+    await p.evaluate(() => { const o = readOrders(); const base = o.orders[0]; ['21', '25', '31'].forEach((no, i) => o.orders.push({ ...base, id: 'x' + i, no, n: 900 + i, status: 'open' })); writeOrders(o); });
+    await p.click('[data-tab=ord]'); const cnt = () => p.locator('#ord-open .ord').count(); const all = await cnt(); await p.fill('#ord-find', '2'); assert.strictEqual(await cnt(), 3, '„2“ findet 12, 21 und 25');
+    await p.fill('#ord-find', '25'); assert.strictEqual(await cnt(), 1); await p.fill('#ord-find', '99'); assert.ok((await txt(p, '#ord-open')).includes('Keine Bestellung mit dieser Nummer')); await p.fill('#ord-find', ''); assert.strictEqual(await cnt(), all);
+    // 6. Sprungleiste in der Verwaltung
+    await admin(p, true); const top = () => p.evaluate(() => Math.round(document.querySelector('#sales-list').getBoundingClientRect().top));
+    const before = await top(); await p.click('[data-jump=sales-list]'); await p.waitForFunction(b => Math.abs(document.querySelector('#sales-list').getBoundingClientRect().top - b) > 100, before, { timeout: 5000 });
+    assert.ok(await top() < before, 'Sprung zu den Buchungen'); await p.ctx.close();
+  });
+
   if (feat('embed=1')) await test('Küche (Überlagerung): alle Sparten, nichts abgeschnitten, auch im Weihnachtsdesign, ohne doppelten Titel', async errs => {
     const p = await open(errs, '#burger', { seed: { design: { theme: 'xmas', snow: true, mode: 'auto', accent: null, logo: 'low' } } });
     const book = async (ids, q) => { for (const i of ids) await tap(p, i); await p.click('#pay'); await p.click(`[data-quick="${q}"]`); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
