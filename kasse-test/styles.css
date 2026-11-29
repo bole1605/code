@@ -173,7 +173,7 @@ body.editing .bon,body.editing .bottom{display:none}
 .pay-method{width:fit-content;margin:0 auto 16px}.pay-method button{min-width:130px}
 .pay-qr{text-align:center}.pay-qr svg{width:min(300px,100%);height:auto;background:#fff;border-radius:12px;padding:6px}
 .pay-qr p{margin:8px 0 0;font-size:14px;color:var(--label2)}
-.muted{display:block;color:var(--label2);font-size:14px;margin:2px 0 8px;word-break:break-all}
+.muted{display:block;color:var(--label2);font-size:14px;margin:2px 0 8px;overflow-wrap:anywhere}
 .tag.pp{color:var(--pp);background:rgba(0,112,224,.14);padding:1px 8px;border-radius:8px}
 
 
@@ -396,3 +396,10 @@ body.theme-xmas .foot{position:relative;z-index:2;color:#44505F}body.theme-xmas 
 
 /* v41: Passend bucht sofort */
 .quick-exact{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.quick-exact small{font-size:11px;font-weight:500;color:var(--label2)}
+
+/* v42: Tagesabschluss, Prüfung, automatisches Speichern */
+.close-dlg{width:min(760px,94vw);text-align:left;max-height:92vh;overflow:auto}.close-dlg label{margin-bottom:8px}
+.close-st{margin:12px 0 2px;font-weight:700}
+.save-banner{position:fixed;left:16px;bottom:calc(60px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:0 6px 24px rgba(0,0,0,.28);border:1px solid var(--sep);max-width:min(560px,92vw);font-size:15px}
+.save-banner[hidden]{display:none}.sum-row.aud span:last-of-type{overflow-wrap:anywhere}
+.close-dlg .dlg-actions{margin-top:18px}.close-dlg .dlg-actions .btn{min-height:56px}

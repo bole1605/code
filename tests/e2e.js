@@ -787,6 +787,76 @@ async function test(name, fn) {
     await p.ctx.close();
   });
 
+  if (feat('buildClosing')) await test('Tagesabschluss: verkaufte Produkte, festschreiben (fortlaufende Nummer, PDF), Kassenbericht mit Produkten', async errs => {
+    const p = await open(errs, '#crepes');
+    const buy = async (ids, method) => { for (const i of ids) await tap(p, i); await p.click('#pay'); if (method === 'paypal') await p.click('[data-method=paypal]'); else await p.click('[data-quick="20"]'); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
+    await buy(['c-nutella', 'c-nutella']); await buy(['c-kaese'], 'paypal'); await buy(['c-zimt']);
+    await p.evaluate(() => { const s = state.sales[2]; s.void = true; save(); });                              // Zimt storniert: zählt nicht
+    await admin(p, true); await p.click('[data-jump=close-card]'); await p.click('#close-open'); await p.waitForSelector('#close-dlg[open]');
+    const body = await txt(p, '#close-body');
+    assert.ok(body.includes('Verkaufte Produkte (3)') && body.includes('2 × Nutella') && body.includes('1 × Käse') && !body.includes('Zimt'), body);
+    assert.ok(body.includes('Nr. 1 bis 3') && body.includes('davon storniert1 (3,00 €)'), 'Bon-Bereich und Storno: ' + body);
+    assert.ok(body.includes('Summe = Umsatz') && body.includes('11,50 €'), 'Umsatz 8,00 + 3,50: ' + body);
+    const pdf1 = (await dl(p, '#close-freeze')).toString('latin1');
+    assert.ok(pdf1.includes('TAGESABSCHLUSS Nr. 1') && pdf1.includes('VERKAUFTE PRODUKTE') && pdf1.includes('2 x Nutella'.replace(' x ', ' \\327 ')) || pdf1.includes('Nutella'), 'PDF: ' + pdf1.slice(0, 200));
+    assert.deepStrictEqual(await p.evaluate(() => [state.closings.length, state.closings[0].n, state.closings[0].items, state.closings[0].rev, auditLog.some(e => e.ty === 'abschluss'), state.closings[0].auditHead.length]), [1, 1, 3, 1150, true, 64]);
+    assert.strictEqual(await p.locator('[data-closepdf="1"]').count(), 1, 'Abschluss in der Liste'); assert.ok((await txt(p, '#close-card')).includes('Nr. 1'));
+    const pdf2 = (await dl(p, '#close-freeze')).toString('latin1'); assert.ok(pdf2.includes('TAGESABSCHLUSS Nr. 2'), 'zweiter Abschluss: Nr. 2'); await p.click('#close-x');
+    const again = (await dl(p, '[data-closepdf="1"]')).toString('latin1'); assert.ok(again.includes('TAGESABSCHLUSS Nr. 1'), 'alter Abschluss unverändert abrufbar');
+    assert.ok(await p.evaluate(() => reportLines(null).some(x => x.t.includes('VERKAUFTE PRODUKTE')) && reportLines(null).some(x => x.t.includes('Nutella'))), 'Kassenbericht mit Produkten');
+    await p.ctx.close();
+  });
+
+  if (feat('taxChecks')) await test('Finanzamt: Änderungsprotokoll (Hash-Kette), Manipulation wird erkannt, Prüfliste, Exporte, Verfahrensdokumentation', async errs => {
+    const p = await open(errs, '#crepes');
+    const buy = async id => { await tap(p, id); await p.click('#pay'); await p.click('[data-quick="20"]'); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
+    await buy('c-nutella'); await buy('c-kaese');
+    await admin(p, true); await p.click('[data-void="2"]'); await p.waitForSelector('#confirm[open]'); await p.click('#c-ok');
+    await p.waitForFunction(() => auditLog.some(e => e.ty === 'storno'));
+    assert.deepStrictEqual(await p.evaluate(() => auditLog.filter(e => e.ty !== 'passwort').map(e => e.ty)), ['buchung', 'buchung', 'storno'], 'jede Buchung und der Storno stehen im Protokoll');
+    assert.strictEqual(await p.evaluate(() => Kasse.auditVerify(auditLog).ok), true);
+    await p.click('#tax-verify'); assert.ok((await txt(p, '#tax-msg')).includes('in Ordnung'), await txt(p, '#tax-msg'));
+    const ch = await txt(p, '#tax-card'); assert.ok(ch.includes('✗ Tagesabschluss für heute') && ch.includes('✗ Kassensturz für heute') && ch.includes('✓ Änderungsprotokoll unverändert'), ch.slice(0, 600));
+    const aud = (await dl(p, '#tax-aud')).toString('utf8'); assert.ok(aud.includes('"buchung"') && /"[0-9a-f]{64}"/.test(aud), 'Protokoll-CSV');
+    const pos = (await dl(p, '#tax-pos')).toString('utf8'); assert.ok(pos.includes('"Nutella";"1";"4,00"') && pos.includes('"storniert"') && pos.split('\r\n').length === 3, 'Einzelaufzeichnungen: eine Zeile je Position\n' + pos);
+    const vd = (await dl(p, '#tax-vd')).toString('latin1'); assert.ok(vd.includes('VERFAHRENSDOKUMENTATION') && vd.includes('TSE'), 'Verfahrensdokumentation');
+    // Manipulation: ein Eintrag im gespeicherten Protokoll wird geändert
+    await p.evaluate(() => { const a = JSON.parse(localStorage.getItem(AUD_KEY)); a[0].tx = 'nachträglich geändert'; localStorage.setItem(AUD_KEY, JSON.stringify(a)); });
+    await p.reload(); await admin(p, false); await p.click('#tax-verify'); const m = await txt(p, '#tax-msg'); assert.ok(m.includes('Achtung') && m.includes('Nr. 1'), m);
+    assert.ok((await txt(p, '#tax-card')).includes('✗ Änderungsprotokoll unverändert'), 'Prüfliste zeigt es');
+    await p.ctx.close();
+  });
+
+  if (feat('autoSnapshot')) await test('Automatisches Speichern: interne Stände, Speicherdatei mit Erlaubnis, pausiert und wieder erlaubt, Erinnerung ohne Dateizugriff, Wiederherstellen', async errs => {
+    const p = await open(errs, '#crepes');
+    await p.addInitScript(() => { window.__fsw = []; window.__perm = 'granted'; window.showSaveFilePicker = async () => ({ name: 'kasse-aktuell.json', queryPermission: async () => window.__perm, requestPermission: async () => { window.__perm = 'granted'; return 'granted'; }, createWritable: async () => ({ write: async d => { window.__fsw.push(d); }, close: async () => {} }) }); });
+    await p.reload();
+    const buy = async id => { await tap(p, id); await p.click('#pay'); await p.click('[data-quick="20"]'); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
+    await buy('c-nutella'); await p.evaluate(() => autoSnapshot(true));
+    assert.strictEqual((await p.evaluate(() => idbAll('snap'))).length, 1, 'erster interner Stand'); assert.strictEqual(await p.evaluate(() => idbAll('snap').then(a => a[0].n)), 1);
+    await admin(p, true); assert.ok((await txt(p, '#auto-card')).includes('Speicherdatei'), 'Speicherdatei wählbar'); await p.click('#auto-pick'); await p.waitForFunction(() => window.__fsw.length >= 1);
+    const f1 = JSON.parse(await p.evaluate(() => window.__fsw[window.__fsw.length - 1])); assert.ok(f1.app === 'kasse' && f1.data.sales.length === 1 && Array.isArray(f1.audit) && f1.audit.length >= 1 && f1.orders, 'Datei enthält den kompletten Stand');
+    await p.evaluate(() => hideAdmin()); await buy('c-kaese'); await p.evaluate(() => { autoLast.t = 0; return autoSnapshot(true); });
+    await p.waitForFunction(() => window.__fsw.length >= 2); assert.strictEqual(JSON.parse(await p.evaluate(() => window.__fsw[window.__fsw.length - 1])).data.sales.length, 2, 'neuer Stand automatisch in der Datei');
+    // Erlaubnis läuft ab: pausiert mit Hinweis, ein Tipp erlaubt wieder
+    await p.evaluate(() => { window.__perm = 'prompt'; }); await buy('c-zimt'); const n = await p.evaluate(() => window.__fsw.length); await p.evaluate(() => { autoLast.t = 0; return autoSnapshot(true); });
+    assert.strictEqual(await p.evaluate(() => window.__fsw.length), n, 'ohne Erlaubnis wird nichts geschrieben'); assert.strictEqual(await p.isVisible('#save-banner'), true); assert.ok((await txt(p, '#save-banner')).includes('pausiert'));
+    await p.click('#ban-allow'); await p.waitForFunction(m => window.__fsw.length > m, n); assert.strictEqual(await p.isVisible('#save-banner'), false, 'Hinweis weg');
+    assert.strictEqual(JSON.parse(await p.evaluate(() => window.__fsw[window.__fsw.length - 1])).data.sales.length, 3);
+    // Wiederherstellen eines internen Stands
+    const t1 = await p.evaluate(() => idbAll('snap').then(a => a.sort((x, y) => x.t - y.t).find(s => s.n === 1).t));
+    await admin(p, false); await p.click(`[data-snap="${t1}"]`); await p.waitForSelector('#confirm[open]'); await p.click('#c-ok'); await p.waitForFunction(() => state.sales.length === 1);
+    assert.ok(await p.evaluate(() => auditLog.some(e => e.ty === 'daten' && e.tx.includes('wiederhergestellt'))), 'im Protokoll'); assert.ok((await p.evaluate(() => idbAll('snap'))).some(s => s.n === 3), 'vor dem Wiederherstellen wurde der jetzige Stand gesichert');
+    await p.ctx.close();
+    // Ohne Dateizugriff (iPad): Erinnerung zum Sichern
+    const q = await open(errs, '#crepes', { seed: { auto: { remind: 15, fileT: null }, sales: [{ n: 1, t: Date.now() - 40 * 60000, stand: 'crepes', sl: 'Crêpes', lines: { 'c-nutella': 1 }, info: {}, total: 400, given: 400, tip: 0, change: 0, method: 'bar', void: false }], seq: 1 } });
+    await q.evaluate(() => renderBanner()); assert.strictEqual(await q.isVisible('#save-banner'), true); assert.ok((await txt(q, '#save-banner')).includes('1 Buchung ist noch nicht gesichert'));
+    await q.click('#ban-later'); assert.strictEqual(await q.isVisible('#save-banner'), false, 'Später: Hinweis weg');
+    await q.evaluate(() => { snoozeUntil = 0; renderBanner(); }); const bk = (await dl(q, '#ban-save')).toString('utf8'); assert.ok(JSON.parse(bk).data.sales.length === 1, 'Sicherungsdatei');
+    await q.waitForFunction(() => state.lastBackup > 0); assert.strictEqual(await q.isVisible('#save-banner'), false, 'nach dem Sichern kein Hinweis mehr');
+    await q.ctx.close();
+  });
+
   if (feat('embed=1')) await test('Küche (Überlagerung): alle Sparten, nichts abgeschnitten, auch im Weihnachtsdesign, ohne doppelten Titel', async errs => {
     const p = await open(errs, '#burger', { seed: { design: { theme: 'xmas', snow: true, mode: 'auto', accent: null, logo: 'low' } } });
     const book = async (ids, q) => { for (const i of ids) await tap(p, i); await p.click('#pay'); await p.click(`[data-quick="${q}"]`); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
