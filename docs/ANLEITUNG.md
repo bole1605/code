@@ -1,6 +1,6 @@
 # Anleitung Kasse – Weihnachtsmarkt
 
-Stand dieser Anleitung: Version **v40** (die Versionsnummer steht oben rechts in der App).
+Stand dieser Anleitung: Version **v41** (die Versionsnummer steht oben rechts in der App).
 
 ---
 
@@ -235,6 +235,7 @@ Verwaltung → Karte **„Stromsparen“**.
 - **Wie zuletzt:** Ist der Bon leer, steht dort eine Taste **„Wie zuletzt: …“**, die die Artikel der letzten Buchung dieser Sparte mit einem Tipp noch einmal auf den Bon legt (gut für Gäste, die das Gleiche noch einmal nehmen).
 - **Nummernsuche:** Im Reiter „Bestellungen“ findet das Feld **„Nummer suchen“** offene und fertige Bestellungen zur eingetippten Zahl (auch Teile der Nummer).
 - **Sprungleiste in der Verwaltung:** Oben in der Verwaltung führen die Tasten Kasse, Umsatz, Ausgaben, Zeiten, Gesamt, Buchungen, Bestellungen, Töne, Design, Strom und Sicherung direkt zum Abschnitt.
+- **Passend bucht sofort:** Im Zahlungsfenster verbucht **„Passend“** die Buchung gleich (genau bezahlt, kein Rückgeld). Das gilt nur, wenn nichts mehr fehlt: Ist vorher eine Spende eingetippt, bucht „Passend“ nicht von selbst. Bei Nummer von Hand folgt danach das Nummernfenster. Falls eine Buchung falsch war: in der Verwaltung stornieren.
 - **Taste C** löscht in allen Ziffernblöcken den ganzen Wert.
 
 ## 5d. Kassensturz und Kassenbericht
