@@ -33,7 +33,7 @@ const DEFAULT_STANDS = [
     ]},
   ]},
 ];
-const VERSION = 41;
+const VERSION = 42;
 // Fokus ins erste Feld – aber nur, wenn die Eingabe nicht schon in einem anderen Feld des Fensters begonnen hat
 const focusFirst = sel => setTimeout(() => { const el = document.querySelector(sel), d = el.closest('dialog'); if (!d.contains(document.activeElement) || document.activeElement === d) el.focus(); }, 50);
 // Test- und Live-Version liegen auf derselben Domain: getrennter Speicher, damit sich die Daten nie vermischen
@@ -52,7 +52,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const PALETTE = Kasse.PALETTE;   // Logo-Farben; kein Rot: Rot ist für Löschen/Storno/Minus reserviert
 
 const RC_DEFAULT = { name: 'Evangelische Kirchengemeinde Kleinglattbach', addr: 'Kirchstraße 15; 71665 Vaihingen an der Enz', foot: 'Vielen Dank, Guten Appetit & frohe Weihnachten!' };
-let state = { design: { theme: 'standard', mode: 'auto', accent: null, logo: 'low', snow: true }, mig23: false, sound: { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: { booked: 'horn', ready: 'hell' }, mode: 'short' }, kitchen: { on: true }, orderNo: { day: '', seq: {} }, orderMode: 'manual', orderOff: {}, exp: [], adj: {}, times: {}, lastNo: '', merge: { files: [] }, eco: { on: false, idle: 0 }, moves: [], counts: [], lock: null, mig20: false, share: { on: true }, lastBackup: null, mig17: false, rec: null, stand: DEFAULT_STANDS[0].id, cart: {}, sales: [], seq: 0, pw: null, backup: null, migrated: false, catalog: null, vat: { on: false }, tip: { on: true }, cash: { start: 0, at: null }, ppMode: null, paypal: '', receipt: { on: true, name: RC_DEFAULT.name, addr: RC_DEFAULT.addr, tax: '', foot: RC_DEFAULT.foot } };
+let state = { design: { theme: 'standard', mode: 'auto', accent: null, logo: 'low', snow: true }, mig23: false, sound: { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: { booked: 'horn', ready: 'hell' }, mode: 'short' }, kitchen: { on: true }, orderNo: { day: '', seq: {} }, orderMode: 'manual', orderOff: {}, exp: [], adj: {}, times: {}, closings: [], auto: { remind: 30, fileT: null }, lastNo: '', merge: { files: [] }, eco: { on: false, idle: 0 }, moves: [], counts: [], lock: null, mig20: false, share: { on: true }, lastBackup: null, mig17: false, rec: null, stand: DEFAULT_STANDS[0].id, cart: {}, sales: [], seq: 0, pw: null, backup: null, migrated: false, catalog: null, vat: { on: false }, tip: { on: true }, cash: { start: 0, at: null }, ppMode: null, paypal: '', receipt: { on: true, name: RC_DEFAULT.name, addr: RC_DEFAULT.addr, tax: '', foot: RC_DEFAULT.foot } };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 let STANDS, ALL = {};
 function setCatalog(c) {
@@ -102,7 +102,13 @@ if (!STANDS.some(s => s.id === state.stand)) state.stand = STANDS[0].id;
 
 Sound.setup(state.sound);
 Theme.apply(state.design);
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+let autoT = 0;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} autoSchedule(); };
+// --- Änderungsprotokoll (GoBD): jede Buchung und Änderung, mit Prüfsumme verkettet; nur anhängen, nie ändern
+const AUD_KEY = KEY + '-audit';
+let auditLog = []; try { auditLog = JSON.parse(localStorage.getItem(AUD_KEY)) || []; } catch (e) { auditLog = []; }
+function audit(ty, tx) { try { auditLog.push(Kasse.auditNext(auditLog, ty, tx)); localStorage.setItem(AUD_KEY, JSON.stringify(auditLog)); } catch (e) {} }
+
 
 // --- Bestellungen für die Küchenanzeige (zweites Fenster: display.html) ---------------------------------------------------
 const ORD_KEY = KEY + '-orders';
@@ -150,6 +156,7 @@ function renumber(t, newNo) {   // Nummer einer Bestellung ändern: in der Beste
   const o = readOrders(), x = o.orders.find(y => ordId(y) === t.id); const old = x ? x.no : t.no;
   if (x) x.no = newNo;
   const s = state.sales.find(z => (x && z.oid === x.id) || (z.on === old && z.n === t.n)); if (s) s.on = newNo;
+  audit('nummer', `Bon #${s ? s.n : t.n}: Bestellnummer ${old} → ${newNo}`);
   writeOrders(o); save(); renderAdmin(); renderOrders(); infoToast(`Nummer geändert: ${old} → ${newNo}`);
 }
 function numKey(k) { if (k === 'clear') nv = ''; else if (k === 'back') nv = nv.slice(0, -1); else if (nv.length < 4) nv += k; numUpdate(); }
@@ -451,6 +458,7 @@ function key(k) {
 function finishSale(sale, o) {   // Buchung speichern, Bestellnummer vergeben, Ton, Bon-Hinweis
   o = o || {};
   state.sales.push(sale); assignOrder(sale);
+  audit(sale.donation ? 'spende' : 'buchung', `Bon #${sale.n} · ${sale.sl} · ${euro(sale.total)}${sale.tip ? ' + Spende ' + euro(sale.tip) : ''} · ${sale.method === 'paypal' ? 'PayPal' : 'Bar'}${sale.on ? ' · Nr. ' + sale.on : ''}${sale.payout ? ' · Auszahlung' : ''}`);
   if (o.clear) { state.cart[state.stand] = {}; delete state.adj[state.stand]; }
   save(); update(); $('#pay-dlg').close(); buzz(); Sound.play(o.sound || 'booked'); afterBook(sale);
 }
@@ -536,7 +544,7 @@ $('#pw-form').addEventListener('submit', async e => {
   } else {
     if (v.length < 4) { $('#pw-err').textContent = 'Mindestens 4 Zeichen'; return; }
     if (v !== $('#pw-input2').value.trim()) { $('#pw-err').textContent = 'Die beiden Eingaben stimmen nicht überein'; return; }
-    state.pw = await hashPw(v);
+    state.pw = await hashPw(v); audit('passwort', pwMode === 'change' ? 'Passwort geändert' : 'Passwort gesetzt');
     const code = recCode(); state.rec = await hashPw('rec|' + code.replace('-', '')); save(); $('#pw-dlg').close();
     await ask('Wiederherstellungscode', `Bitte notieren (nicht auf dem Gerät): ${code} – Damit kannst du ein vergessenes Passwort neu setzen, ohne Daten zu verlieren.`, 'Notiert');
     if (pwMode !== 'change') showAdmin();
@@ -621,7 +629,7 @@ function renderAdmin() {
       ${E.some(x => x.stand) ? '<div class="exp-by">' + standIds().map(id => `<div class="sum-row"><span>${esc(labelOf(id))}</span><span>${euro(rev[id] || 0)} − ${euro(sumE(id))} · ${cnt[id] || 0} Produkte · Kosten ${per(sumE(id), cnt[id] || 0)} je Produkt</span><b>${euro((rev[id] || 0) - sumE(id))}</b></div>`).join('') + (general ? `<div class="sum-row"><span>Allgemein</span><span>keiner Sparte zugeordnet, nicht aufgeteilt</span><b>${euro(-general)}</b></div>` : '') + '</div>' : ''}
       ${state.exp.length ? '<div class="mv-list">' + [...state.exp].reverse().map(x => `<div class="mv${x.void ? ' void' : ''}"><span>${fmtTS(x.t)} · ${esc(x.note)} · ${x.stand ? esc(labelOf(x.stand)) : 'Allgemein'}${x.cash ? ' · aus der Kasse' : ''}${x.void ? ' · <span class="tag">storniert</span>' : ''}</span><b>${euro(x.amt)}</b><button class="btn sm ${x.void ? '' : 'destructive'}" data-expvoid="${x.id}">${x.void ? 'Aufheben' : 'Stornieren'}</button></div>`).join('') + '</div>' : ''}
       <div class="actions-card" style="padding:0;margin-top:12px"><button class="btn primary" id="exp-open">Ausgabe erfassen …</button></div>`; }
-  harvestTimes(); renderStats(); renderMerge(); renderEco();
+  harvestTimes(); renderStats(); renderClose(); renderMerge(); renderTax(); renderEco(); renderAuto();
   $('#restore').hidden = !state.backup;
   const lb = state.lastBackup, since = state.sales.filter(s => s.t > (lb || 0)).length;
   $('#backup-status').textContent = lb ? `Letzte Sicherung: ${fmtTS(lb)} · seitdem ${since} neue ${since === 1 ? 'Buchung' : 'Buchungen'}` : `Noch keine Sicherung erstellt (${state.sales.length} Buchungen auf diesem Gerät).`;
@@ -643,18 +651,26 @@ function renderAdmin() {
 }
 
 // --- Datensicherung (Datei zum Wiederherstellen)
-const BACKUP_KEYS = ['design', 'catalog', 'sales', 'seq', 'vat', 'tip', 'cash', 'moves', 'counts', 'receipt', 'paypal', 'ppMode', 'exp', 'orderOff', 'times'];
+const BACKUP_KEYS = ['design', 'catalog', 'sales', 'seq', 'vat', 'tip', 'cash', 'moves', 'counts', 'receipt', 'paypal', 'ppMode', 'exp', 'orderOff', 'times', 'closings'];
 async function deliver(file, title) {
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return true; } }
   catch (err) { if (err.name === 'AbortError') return false; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); return true;
 }
+const backupPayload = () => { const data = {}; BACKUP_KEYS.forEach(k => { data[k] = state[k]; }); return { app: 'kasse', version: VERSION, savedAt: Date.now(), data, orders: readOrders(), audit: auditLog }; };
+function applyBackup(b, label) {
+  BACKUP_KEYS.forEach(k => { if (b.data[k] !== undefined) state[k] = b.data[k]; });
+  if (!Array.isArray(state.closings)) state.closings = [];
+  try { if (b.orders && Array.isArray(b.orders.orders)) localStorage.setItem(ORD_KEY, JSON.stringify(b.orders)); } catch (e) {}
+  if (Array.isArray(b.audit)) { auditLog = b.audit; try { localStorage.setItem(AUD_KEY, JSON.stringify(auditLog)); } catch (e) {} }
+  state.cart = {}; migrateCatalog(state.catalog); state.mig17 = true; setCatalog(state.catalog);
+  audit('daten', label); save(); build(); renderAdmin();
+}
 async function backupSave() {
-  const data = {}; BACKUP_KEYS.forEach(k => { data[k] = state[k]; });
   const d = new Date(), p = k => String(k).padStart(2, '0');
   const name = `kasse-sicherung-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
-  const file = new File([JSON.stringify({ app: 'kasse', version: VERSION, savedAt: Date.now(), data })], name, { type: 'application/json' });
+  const file = new File([JSON.stringify(backupPayload())], name, { type: 'application/json' });
   if (await deliver(file, 'Kasse Sicherung')) { state.lastBackup = Date.now(); save(); renderAdmin(); }
 }
 async function backupRestore(file) {
@@ -663,9 +679,8 @@ async function backupRestore(file) {
   if (!b || b.app !== 'kasse' || !b.data || !Array.isArray(b.data.sales) || !Array.isArray(b.data.catalog)) { await ask('Keine gültige Sicherung', 'Diese Datei ist keine Kasse-Sicherung (.json).', 'OK'); return; }
   const ok = await ask('Sicherung wiederherstellen?', `Sicherung vom ${fmtTS(b.savedAt)} mit ${b.data.sales.length} Buchungen. Die aktuellen Daten dieses Geräts (${state.sales.length} Buchungen) werden ersetzt. Das Passwort bleibt unverändert.`, 'Wiederherstellen');
   if (!ok) return;
-  BACKUP_KEYS.forEach(k => { if (b.data[k] !== undefined) state[k] = b.data[k]; });
-  state.cart = {}; migrateCatalog(state.catalog); state.mig17 = true; setCatalog(state.catalog);
-  save(); build(); renderAdmin();
+  await autoSnapshot(true);   // vorher den jetzigen Stand intern sichern
+  applyBackup(b, `Sicherung vom ${fmtTS(b.savedAt)} wiederhergestellt (${b.data.sales.length} Buchungen)`);
 }
 async function storageInfo() {
   try { const p = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; return p === null ? '' : p ? 'Dauerhafter Speicher: ja' : 'Dauerhafter Speicher: nicht zugesagt (Daten bitte regelmäßig sichern)'; } catch (e) { return ''; }
@@ -759,18 +774,20 @@ $('#item-form').addEventListener('submit', e => {
   const target = findGroup(gid);
   if (editItemId) {
     const from = stand().groups.find(x => x.items.some(i => i.id === editItemId)), it = from.items.find(i => i.id === editItemId);
+    audit('sortiment', `Produkt „${it.name}“ geändert: ${name}, ${euro(it.price)} → ${euro(price)}, MwSt ${vat} %`);
     Object.assign(it, { name, price: editItemId === 'g-pfand-rueck' ? -Math.abs(price) : price, vat }); if (sub) it.sub = sub; else delete it.sub;
     if (auto) it.autoAdd = auto; else delete it.autoAdd;
     if (qd) it.qd = qd; else delete it.qd;
     if (editItemId === 'g-pfand') STANDS.forEach(s => s.groups.forEach(g => g.items.forEach(i => { if (i.id === 'g-pfand-rueck') i.price = -price; }))); // Rückgabe = Pfand
     if (from !== target) { from.items.splice(from.items.indexOf(it), 1); target.items.push(it); }
-  } else { const n = { id: uid('i'), name, price, vat }; if (sub) n.sub = sub; if (auto) n.autoAdd = auto; if (qd) n.qd = qd; target.items.push(n); }
+  } else { audit('sortiment', `Produkt „${name}“ angelegt: ${euro(price)}, MwSt ${vat} %`); const n = { id: uid('i'), name, price, vat }; if (sub) n.sub = sub; if (auto) n.autoAdd = auto; if (qd) n.qd = qd; target.items.push(n); }
   $('#item-dlg').close(); commit();
 });
 $('#i-cancel').addEventListener('click', () => $('#item-dlg').close());
 $('#i-del').addEventListener('click', async () => {
   const it = ALL[editItemId];
   if (!await ask('Produkt löschen?', `„${it.name}“ wird aus dem Sortiment entfernt. Bereits verbuchte Verkäufe bleiben erhalten.`, 'Löschen')) return;
+  audit('sortiment', `Produkt „${it.name}“ gelöscht`);
   stand().groups.forEach(g => { g.items = g.items.filter(i => i.id !== editItemId); });
   Object.values(state.cart).forEach(c => delete c[editItemId]);
   $('#item-dlg').close(); commit();
@@ -867,6 +884,26 @@ document.addEventListener('click', async e => {
   if (D.jump) { const el = document.getElementById(D.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (D.disc) { discOpen(D.disc); return; }
   if (t.id === 'disc-cancel') { $('#disc-dlg').close(); return; }
+  if (t.id === 'close-open' || t.id === 'cs-close') { if (t.id === 'cs-close') $('#cs-dlg').close(); closeOpen(); return; }
+  if (t.id === 'close-x') { $('#close-dlg').close(); return; }
+  if (t.id === 'close-freeze') { closeFreeze(); return; }
+  if (t.id === 'close-prev') { const r = buildClosing(closeDay); r.n = state.closings.length + 1; r.draft = true; closingPdf(r); return; }
+  if (D.closepdf) { const r = state.closings.find(c => c.n === +D.closepdf); if (r) closingPdf(r); return; }
+  if (t.id === 'tax-verify') { const v = Kasse.auditVerify(auditLog); renderTax(); $('#tax-msg').textContent = v.ok ? `Protokoll in Ordnung: ${v.n} Einträge, lückenlos und unverändert.` : `Achtung: Das Protokoll wurde verändert, erster fehlerhafter Eintrag Nr. ${v.at}.`; return; }
+  if (t.id === 'tax-aud') { taxExport('aud'); return; }
+  if (t.id === 'tax-pos') { taxExport('pos'); return; }
+  if (t.id === 'tax-vd') { taxExport('vd'); return; }
+  if (t.id === 'auto-pick') { autoPick(); return; }
+  if (t.id === 'auto-stop') { fsHandle = null; fsState = ''; idbDel('meta', 'fs').catch(() => {}); audit('daten', 'Speicherdatei beendet'); renderAuto(); renderBanner(); return; }
+  if (t.id === 'auto-persist') { try { const ok = await navigator.storage.persist(); infoToast(ok ? 'Dauerhafter Speicher erlaubt' : 'Der Browser hat den dauerhaften Speicher nicht zugesagt'); } catch (e) {} renderAuto(); return; }
+  if (t.id === 'ban-allow') { try { if (await fsHandle.requestPermission({ mode: 'readwrite' }) === 'granted') { fsState = 'ok'; autoLast = { sig: '', t: 0 }; autoSnapshot(true); } } catch (e) {} renderBanner(); renderAuto(); return; }
+  if (t.id === 'ban-save') { await backupSave(); renderBanner(); return; }
+  if (t.id === 'ban-later') { snoozeUntil = Date.now() + 15 * 60000; renderBanner(); return; }
+  if (D.snap) {
+    const s = await idbGet('snap', +D.snap); if (!s) return; const b = JSON.parse(s.json);
+    if (await ask('Diesen Stand wiederherstellen?', `Stand vom ${fmtTS(s.t)} mit ${s.n} Buchungen. Der jetzige Stand (${state.sales.length} Buchungen) wird vorher intern gesichert und dann ersetzt.`, 'Wiederherstellen')) { await autoSnapshot(true); applyBackup(b, `Interner Stand vom ${fmtTS(s.t)} wiederhergestellt (${s.n} Buchungen)`); renderAuto(); }
+    return;
+  }
   if (t.id === 'merge-add') { document.querySelector('#merge-file').click(); return; }
   if (t.id === 'merge-csv') { mergeExport('csv'); return; }
   if (t.id === 'merge-pdf') { mergeExport('pdf'); return; }
@@ -875,13 +912,13 @@ document.addEventListener('click', async e => {
   if (t.id === 'exp-open') { expOpen(); return; }
   if (t.id === 'exp-cancel') { $('#exp-dlg').close(); return; }
   if (D.expvoid) { const x = state.exp.find(m => m.id === D.expvoid); if (!x) return;
-    if (await ask(x.void ? 'Storno aufheben?' : 'Ausgabe stornieren?', `${fmtTS(x.t)} · ${x.note} · ${euro(x.amt)}`, x.void ? 'Aufheben' : 'Stornieren')) { x.void = !x.void; state.moves.filter(m => m.expId === x.id).forEach(m => { m.void = x.void; }); save(); renderAdmin(); }
+    if (await ask(x.void ? 'Storno aufheben?' : 'Ausgabe stornieren?', `${fmtTS(x.t)} · ${x.note} · ${euro(x.amt)}`, x.void ? 'Aufheben' : 'Stornieren')) { x.void = !x.void; audit(x.void ? 'ausgabe-storno' : 'ausgabe-storno-aufgehoben', `${x.note} · ${euro(x.amt)}`); state.moves.filter(m => m.expId === x.id).forEach(m => { m.void = x.void; }); save(); renderAdmin(); }
     return; }
   if (t.id === 'mv-open') { mvOpen(); return; }
   if (t.id === 'mv-cancel') { $('#mv-dlg').close(); return; }
   if (D.kind) { mvKind = D.kind; mvSeg(); return; }
   if (D.mvvoid) { const x = state.moves.find(m => m.id === D.mvvoid); if (!x) return;
-    if (await ask(x.void ? 'Storno aufheben?' : 'Einlage/Entnahme stornieren?', `${fmtTS(x.t)} · ${euro(x.amt)}${x.note ? ' · ' + x.note : ''}`, x.void ? 'Aufheben' : 'Stornieren')) { x.void = !x.void; save(); renderAdmin(); }
+    if (await ask(x.void ? 'Storno aufheben?' : 'Einlage/Entnahme stornieren?', `${fmtTS(x.t)} · ${euro(x.amt)}${x.note ? ' · ' + x.note : ''}`, x.void ? 'Aufheben' : 'Stornieren')) { x.void = !x.void; audit(x.void ? 'kasse-storno' : 'kasse-storno-aufgehoben', `${x.note || (x.amt > 0 ? 'Einlage' : 'Entnahme')} · ${euro(x.amt)}`); save(); renderAdmin(); }
     return; }
   if (t.id === 'cash-start') {
     const n = await promptText('Anfangsbestand der Kasse in €', state.cash.at ? fmtIn(state.cash.start) : '', 'z. B. 100');
@@ -934,10 +971,13 @@ document.addEventListener('click', async e => {
   else if (t.dataset.void) {
     const s = state.sales.find(x => x.n === +t.dataset.void); if (!s) return;
     const ok = await ask(s.void ? 'Storno aufheben?' : `Bon #${s.n} stornieren?`, `${lineText(s)} · ${euro(s.total)}`, s.void ? 'Aufheben' : 'Stornieren');
-    if (ok) { s.void = !s.void; syncOrder(s); save(); renderAdmin(); }
+    if (ok) { s.void = !s.void; audit(s.void ? 'storno' : 'storno-aufgehoben', `Bon #${s.n} · ${euro(s.total)}`); syncOrder(s); save(); renderAdmin(); }
   }
   else if (t.id === 'wipe') {
+    const lastT = state.sales.length ? Math.max(...state.sales.map(x => x.t)) : 0;
+    if (lastT > (state.lastBackup || 0) && !await ask('Erst sichern?', 'Seit der letzten Sicherung gibt es neue Buchungen. Steuerlich dürfen Aufzeichnungen nicht einfach gelöscht werden: bitte zuerst „Sicherung speichern“ und den Tagesabschluss festschreiben.', 'Trotzdem weiter')) return;
     if (await ask('Alle Buchungen löschen?', `${state.sales.length} Buchungen werden von diesem Gerät gelöscht. Sie werden vorher intern gesichert und lassen sich wiederherstellen. Tipp: erst „Zahlen speichern“.`, 'Löschen')) {
+      await autoSnapshot(true); audit('daten', `Alle Buchungen gelöscht (${state.sales.length})`);
       state.backup = { sales: state.sales, seq: state.seq }; state.sales = []; state.seq = 0; save(); renderAdmin();
     }
   }
@@ -966,7 +1006,7 @@ let csSaved = null;
 function csSave() {
   const counts = csSum(), ist = Kasse.countTotal(counts), soll = cashSeries().bal;
   csSaved = { id: uid('c'), t: Date.now(), soll, ist, diff: ist - soll, denoms: counts, note: $('#cs-note').value.trim() };
-  state.counts.push(csSaved); save(); renderAdmin();
+  state.counts.push(csSaved); audit('kassensturz', `gezählt ${euro(ist)}, Soll ${euro(soll)}, Differenz ${euro(csSaved.diff)}`); save(); renderAdmin();
   $('#cs-before').hidden = true; $('#cs-after').hidden = false;
   $('#cs-result').innerHTML = `Kassensturz gespeichert: gezählt <b>${euro(ist)}</b> · Soll <b>${euro(soll)}</b> · <b class="${csSaved.diff === 0 ? 'ok' : 'bad'}">${csSaved.diff === 0 ? 'Kasse stimmt' : csSaved.diff > 0 ? 'Überschuss ' + euro(csSaved.diff) : 'Fehlbetrag ' + euro(-csSaved.diff)}</b>`;
 }
@@ -981,7 +1021,7 @@ $('#exp-form').addEventListener('submit', e => {
   if (amt === null || amt <= 0) { $('#exp-err').textContent = 'Bitte einen Betrag eingeben, z. B. 24,90'; return; }
   if (!note) { $('#exp-err').textContent = 'Bitte eine Bezeichnung eingeben, z. B. „Einkauf Metro“'; return; }
   const x = { id: uid('e'), t: Date.now(), amt, note, stand: $('#exp-stand').value || null, cash: $('#exp-cash').checked, void: false };
-  state.exp.push(x);
+  state.exp.push(x); audit('ausgabe', `${note} · ${euro(amt)}${x.stand ? ' · ' + labelOf(x.stand) : ''}${x.cash ? ' · aus der Kasse' : ''}`);
   if (x.cash) state.moves.push({ id: uid('m'), t: x.t, amt: -amt, note: 'Ausgabe: ' + note, expId: x.id });   // aus der Kasse bezahlt: mindert den Kassenstand
   save(); $('#exp-dlg').close(); renderAdmin();
 });
@@ -1002,6 +1042,160 @@ $('#disc-form').addEventListener('submit', e => {
     a[discId] = t === 'pct' ? { t: 'pct', v: v / 100 } : { t: 'eur', v }; }
   save(); $('#disc-dlg').close(); update();
 });
+// --- Tagesabschluss: festgeschriebene, fortlaufend nummerierte Abschlüsse mit allen verkauften Produkten
+function buildClosing(day) {   // day = Tag (JJJJ-MM-TT) oder null für alles auf diesem Gerät
+  const inDay = t => day === null || Kasse.dayKey(t) === day;
+  const ss = state.sales.filter(s => inDay(s.t)), valid = ss.filter(s => !s.void), sales = valid.filter(s => !s.donation), voided = ss.filter(s => s.void);
+  const r = { day, t: Date.now(), bons: ss.length, from: ss.length ? Math.min(...ss.map(s => s.n)) : 0, to: ss.length ? Math.max(...ss.map(s => s.n)) : 0,
+    storno: { n: voided.length, sum: voided.filter(s => !s.donation).reduce((a, s) => a + s.total, 0) }, rev: sales.reduce((a, s) => a + s.total, 0), bar: 0, paypal: 0, tip: valid.reduce((a, s) => a + (s.tip || 0), 0), tipBar: valid.filter(s => s.method !== 'paypal').reduce((a, s) => a + (s.tip || 0), 0),
+    items: 0, disc: 0, pfand: 0, cash: true };
+  sales.forEach(s => { if (s.method === 'paypal') r.paypal += s.total; else r.bar += s.total; });
+  const P = {};
+  sales.forEach(s => Object.entries(s.lines).forEach(([id, n]) => {
+    const pr = s.info && s.info[id] ? s.info[id].price : ALL[id] ? ALL[id].price : 0, amt = n * pr;
+    if (id.startsWith('disc:')) r.disc += amt; else if (id.startsWith('g-pfand')) r.pfand += amt;
+    else { const k = s.sl + '\u0001' + itemName(s, id); const e = P[k] = P[k] || [s.sl, itemName(s, id), 0, 0]; e[2] += n; e[3] += amt; r.items += n; }
+  }));
+  r.products = Object.values(P).sort((a, b) => a[0].localeCompare(b[0], 'de') || b[3] - a[3]);
+  const mv = state.moves.filter(m => !m.void && inDay(m.t)); r.ein = mv.filter(m => m.amt > 0).reduce((a, m) => a + m.amt, 0); r.ent = -mv.filter(m => m.amt < 0).reduce((a, m) => a + m.amt, 0);
+  const ex = state.exp.filter(x => !x.void && inDay(x.t)); r.exp = ex.reduce((a, x) => a + x.amt, 0); r.expRows = ex.map(x => [x.note, x.amt, x.stand ? labelOf(x.stand) : '']);
+  const cn = state.counts.filter(c => inDay(c.t)).pop(); r.count = cn ? { t: cn.t, soll: cn.soll, ist: cn.ist, diff: cn.diff } : null;
+  const v = Kasse.auditVerify(auditLog); r.auditN = auditLog.length; r.auditHead = v.head || ''; return r;
+}
+let closeDay = '';
+const closeDays = () => { const set = new Set(state.sales.map(s => Kasse.dayKey(s.t))); set.add(Kasse.dayKey(Date.now())); return [...set].sort().reverse(); };
+function closeRender() {
+  const r = buildClosing(closeDay), done = state.closings.filter(c => c.day === closeDay), sr = (l, m, b, cls) => `<div class="sum-row${cls ? ' ' + cls : ''}"><span>${esc(l)}</span><span>${esc(m || '')}</span><b>${b}</b></div>`;
+  const stands = []; r.products.forEach(p => { if (!stands.includes(p[0])) stands.push(p[0]); });
+  $('#close-body').innerHTML = `<label>Tag<select id="close-day">${closeDays().map(d => `<option value="${d}"${d === closeDay ? ' selected' : ''}>${Kasse.dayLabel(d)}${state.closings.some(c => c.day === d) ? ' · abgeschlossen' : ''}</option>`).join('')}</select></label>
+    ${sr('Bons', r.bons ? `Nr. ${r.from} bis ${r.to}` : '', String(r.bons))}${r.storno.n ? sr('davon storniert', '', `${r.storno.n} (${euro(r.storno.sum)})`) : ''}
+    ${sr('Umsatz', 'ohne Storno', euro(r.rev), 'total')}${sr('davon Bar', '', euro(r.bar))}${sr('davon PayPal', '', euro(r.paypal))}${r.tip ? sr('Spenden', 'nicht im Umsatz', euro(r.tip)) : ''}${r.exp ? sr('Ausgaben', '', euro(-r.exp)) : ''}
+    <div class="stat-h">Verkaufte Produkte (${r.items})</div>
+    ${stands.map(st => `<div class="close-st">${esc(st)}</div>` + r.products.filter(p => p[0] === st).map(p => sr(`${p[2]} × ${p[1]}`, '', euro(p[3]))).join('')).join('') || '<small class="muted">An diesem Tag wurde nichts verkauft.</small>'}
+    ${r.disc ? sr('Rabatte und Gratis', '', euro(r.disc)) : ''}${r.pfand ? sr('Pfand (Ausgabe minus Rückgabe)', '', euro(r.pfand)) : ''}
+    ${r.products.length ? sr('Summe = Umsatz', '', euro(r.rev), 'total') : ''}
+    ${r.count ? sr('Kassensturz', `Soll ${euro(r.count.soll)} · gezählt ${euro(r.count.ist)}`, r.count.diff === 0 ? 'stimmt' : euro(r.count.diff)) : '<small class="muted">Für diesen Tag wurde noch kein Kassensturz erfasst.</small>'}
+    ${done.length ? `<small class="muted">Schon festgeschrieben: ${done.map(c => 'Nr. ' + c.n).join(', ')}</small>` : ''}`;
+  $('#close-freeze').textContent = `Abschluss festschreiben (Nr. ${state.closings.length + 1})`; $('#close-freeze').disabled = !r.bons;
+}
+function closeOpen(day) { closeDay = day || Kasse.dayKey(Date.now()); closeRender(); if (!$('#close-dlg').open) $('#close-dlg').showModal(); }
+const A4 = { w: 595.28, h: 841.89, m: 36, fs: 10, lh: 12.5 };
+async function closingPdf(r) { await deliver(new File([Kasse.makePdf(Kasse.closingLines(r, state.receipt), A4)], `tagesabschluss-${r.draft ? 'vorschau' : r.n}-${r.day}.pdf`, { type: 'application/pdf' }), 'Tagesabschluss'); }
+async function closeFreeze() {
+  const r = buildClosing(closeDay); if (!r.bons) return;
+  r.n = state.closings.length + 1; audit('abschluss', `Tagesabschluss Nr. ${r.n} · ${Kasse.dayLabel(r.day)} · ${r.bons} Bons · ${euro(r.rev)} · ${r.items} Produkte`);
+  r.auditN = auditLog.length; r.auditHead = Kasse.auditVerify(auditLog).head; state.closings.push(r); save(); closeRender(); renderAdmin(); await closingPdf(r);
+}
+function renderClose() {
+  const C = state.closings, today = Kasse.dayKey(Date.now());
+  $('#close-card').innerHTML = `<h3>Tagesabschluss</h3><small class="muted">Am Ende jedes Verkaufstags: alle verkauften Produkte, Umsatz, Kassensturz und Ausgaben in einem fortlaufend nummerierten Abschluss festschreiben und als PDF speichern. Das ist der Tagesbericht der Kassenführung.</small>
+    <div class="actions-card" style="padding:0;margin-top:10px"><button class="btn primary" id="close-open">Tagesabschluss …</button></div>
+    ${state.sales.some(s => Kasse.dayKey(s.t) === today) && !C.some(c => c.day === today) ? '<small class="muted">Für heute ist noch kein Abschluss festgeschrieben.</small>' : ''}
+    ${C.length ? '<div class="mv-list">' + [...C].reverse().map(r => `<div class="mv"><span>Nr. ${r.n} · ${Kasse.dayLabel(r.day)} · ${r.bons} Bons · ${r.items} Produkte · ${euro(r.rev)}</span><b></b><button class="btn sm" data-closepdf="${r.n}">PDF</button></div>`).join('') + '</div>' : ''}`;
+}
+
+// --- Finanzamt und Prüfung: Prüfliste, Änderungsprotokoll, Einzelaufzeichnungen, Verfahrensdokumentation
+const csvRow = a => a.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(';'), money2 = c => (c / 100).toFixed(2).replace('.', ',');
+function taxChecks() {
+  const R = state.receipt, today = Kasse.dayKey(Date.now()), hasToday = state.sales.some(s => Kasse.dayKey(s.t) === today), v = Kasse.auditVerify(auditLog), lb = state.lastBackup || 0, newest = state.sales.length ? Math.max(...state.sales.map(s => s.t)) : 0;
+  return [
+    [!!(R.name && R.addr), 'Bon-Kopf: Name und Anschrift des Verkäufers', 'unter „Bons“ → „Bon-Kopf und Fußzeile“ eintragen'],
+    [state.vat.on || !!(R.tax || '').trim(), 'Umsatzsteuer auf dem Bon: ausgewiesen (MwSt-Rechner) oder Hinweis im Bon-Kopf', 'MwSt-Rechner einschalten oder im Bon-Kopf einen Hinweis eintragen'],
+    [v.ok, `Änderungsprotokoll unverändert (${v.n} Einträge)`, `Prüfung schlägt bei Eintrag ${v.at} an`],
+    [!hasToday || state.closings.some(c => c.day === today), 'Tagesabschluss für heute festgeschrieben', 'unter „Tagesabschluss“'],
+    [!hasToday || state.counts.some(c => Kasse.dayKey(c.t) === today), 'Kassensturz für heute erfasst', 'unter „Kassenstand“ → „Kassensturz“'],
+    [!newest || lb >= newest, 'Sicherung nach der letzten Buchung gespeichert', 'unter „Datensicherung“']
+  ];
+}
+function renderTax() {
+  const ch = taxChecks();
+  $('#tax-card').innerHTML = `<h3>Finanzamt und Prüfung</h3>
+    <small class="muted">Hilfsmittel für die Kassenführung: lückenlose Bon-Nummern, Einzelaufzeichnungen, unveränderbares Protokoll, Tagesabschluss und Verfahrensdokumentation. Diese Kasse hat <b>keine zertifizierte TSE</b> und ist keine zertifizierte Registrierkasse; ob das für Ihren Einsatz genügt, klären Sie vorab mit der Verwaltung der Kirchengemeinde oder dem Finanzamt (siehe Anleitung).</small>
+    <div class="stat-h">Prüfliste</div>${ch.map(c => `<div class="sum-row"><span>${c[0] ? '✓' : '✗'} ${esc(c[1])}</span><span class="${c[0] ? '' : 'bad'}">${c[0] ? '' : esc(c[2])}</span><b></b></div>`).join('')}
+    <div class="actions-card" style="padding:0;margin-top:12px"><button class="btn" id="tax-verify">Protokoll prüfen</button><button class="btn" id="tax-aud">Änderungsprotokoll (CSV)</button><button class="btn" id="tax-pos">Einzelaufzeichnungen (CSV)</button><button class="btn" id="tax-vd">Verfahrensdokumentation (PDF)</button></div>
+    <small class="muted" id="tax-msg"></small>
+    <div class="stat-h">Letzte Einträge im Protokoll</div>${auditLog.slice(-6).reverse().map(e => `<div class="sum-row aud"><span>${fmtTS(e.t)} · ${esc(e.ty)}</span><span>${esc(e.tx)}</span><b></b></div>`).join('') || '<small class="muted">Noch keine Einträge.</small>'}`;
+}
+async function taxExport(kind) {
+  const d = new Date(), p = k => String(k).padStart(2, '0'), st = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  let file;
+  if (kind === 'aud') file = new File(['﻿' + [csvRow(['Nr.', 'Zeit', 'Art', 'Eintrag', 'Prüfsumme (SHA-256)'])].concat(auditLog.map(e => csvRow([e.i, fmtTS(e.t), e.ty, e.tx, e.h]))).join('\r\n')], `aenderungsprotokoll-${st}.csv`, { type: 'text/csv' });
+  else if (kind === 'pos') {
+    const rows = [csvRow(['Bon-Nr.', 'Zeit', 'Sparte', 'Bestellnummer', 'Position', 'Menge', 'Einzelpreis (€)', 'MwSt-Satz', 'Betrag (€)', 'Zahlart', 'Status', 'Spende (€)', 'Bon-Summe (€)'])];
+    state.sales.forEach(s => {
+      const base = [s.n, fmtTS(s.t), labelOf(s.stand), s.on || ''], tail = [s.method === 'paypal' ? 'PayPal' : 'Bar', s.void ? 'storniert' : 'gültig'];
+      if (s.donation) rows.push(csvRow(base.concat(['Spende (ohne Einkauf)', 1, money2(s.tip), '', money2(s.tip)], tail, [money2(s.tip), money2(0)])));
+      else Object.entries(s.lines).forEach(([id, n]) => { const pr = s.info && s.info[id] ? s.info[id].price : ALL[id] ? ALL[id].price : 0; rows.push(csvRow(base.concat([itemName(s, id), n, money2(pr), pct(vatOf(s.info, id)), money2(n * pr)], tail, [money2(s.tip || 0), money2(s.total)]))); });
+    });
+    file = new File(['﻿' + rows.join('\r\n')], `einzelaufzeichnungen-${st}.csv`, { type: 'text/csv' });
+  } else file = new File([Kasse.makePdf(Kasse.verfahrenLines({ name: state.receipt.name, addr: state.receipt.addr, date: d.toLocaleDateString('de-DE'), version: VERSION, sales: state.sales.length, closings: state.closings.length, audit: auditLog.length, lastBackup: state.lastBackup ? fmtTS(state.lastBackup) : '' }), A4)], `verfahrensdokumentation-${st}.pdf`, { type: 'application/pdf' });
+  await deliver(file, 'Kasse');
+}
+
+// --- Automatisches Speichern: interne Stände (IndexedDB), Datei am Gerät (wo der Browser es erlaubt) und Erinnerung zum Sichern
+const idbReq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+let idbP = null;
+const idb = () => idbP || (idbP = new Promise((res, rej) => { try { const q = indexedDB.open('kasse-auto-' + KEY, 1); q.onupgradeneeded = () => { q.result.createObjectStore('snap', { keyPath: 't' }); q.result.createObjectStore('meta'); }; q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } }));
+const idbPut = async (st, v, k) => { const db = await idb(); const os = db.transaction(st, 'readwrite').objectStore(st); return idbReq(k === undefined ? os.put(v) : os.put(v, k)); };
+const idbGet = async (st, k) => { const db = await idb(); return idbReq(db.transaction(st).objectStore(st).get(k)); };
+const idbAll = async st => { const db = await idb(); return idbReq(db.transaction(st).objectStore(st).getAll()); };
+const idbDel = async (st, k) => { const db = await idb(); return idbReq(db.transaction(st, 'readwrite').objectStore(st).delete(k)); };
+const autoSig = () => [state.sales.length, state.sales.filter(s => s.void).length, state.exp.length, state.moves.length, state.counts.length, state.closings.length, auditLog.length].join(':');
+let autoLast = { sig: '', t: 0 }, fsHandle = null, fsState = '', snoozeUntil = 0;
+const fsSupported = typeof window.showSaveFilePicker === 'function';
+function autoSchedule() { clearTimeout(autoT); autoT = setTimeout(() => autoSnapshot(false), 15000); }
+async function fsWrite(json) {
+  if (!fsHandle) return;
+  try {
+    if (fsHandle.queryPermission && await fsHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') { fsState = 'perm'; renderBanner(); return; }
+    const w = await fsHandle.createWritable(); await w.write(json); await w.close(); fsState = 'ok'; state.auto.fileT = Date.now(); localStorage.setItem(KEY, JSON.stringify(state)); renderBanner();
+  } catch (e) { fsState = 'err'; renderBanner(); }
+}
+async function autoSnapshot(force) {
+  const sig = autoSig(); if (sig === autoLast.sig) return;   // nichts Neues
+  if (!force && Date.now() - autoLast.t < 45000) { autoSchedule(); return; }
+  try {
+    const json = JSON.stringify(backupPayload()), t = Date.now(); await idbPut('snap', { t, n: state.sales.length, json });
+    const all = (await idbAll('snap')).sort((a, b) => b.t - a.t); for (const o of all.slice(20)) await idbDel('snap', o.t);
+    autoLast = { sig, t }; await fsWrite(json);
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoSnapshot(true); });
+window.addEventListener('pagehide', () => { autoSnapshot(true); });
+async function fsInit() { if (!fsSupported) return; try { fsHandle = (await idbGet('meta', 'fs')) || null; if (fsHandle) { fsState = await fsHandle.queryPermission({ mode: 'readwrite' }) === 'granted' ? 'ok' : 'perm'; renderBanner(); } } catch (e) {} }
+function renderBanner() {
+  const b = $('#save-banner'); if (!b) return; const lb = state.lastBackup || 0, unsaved = state.sales.filter(s => s.t > lb), mins = state.auto.remind || 0;
+  if (fsHandle && fsState === 'perm') { b.innerHTML = 'Automatisches Speichern ist pausiert. <button class="btn sm primary" id="ban-allow">Erlauben</button>'; b.hidden = false; return; }
+  if (!fsHandle && mins && unsaved.length && Date.now() > snoozeUntil && Date.now() - Math.min(...unsaved.map(s => s.t)) > mins * 60000) {
+    b.innerHTML = `${unsaved.length} ${unsaved.length === 1 ? 'Buchung ist' : 'Buchungen sind'} noch nicht gesichert. <button class="btn sm primary" id="ban-save">Jetzt sichern</button><button class="btn sm" id="ban-later">Später</button>`; b.hidden = false; return;
+  }
+  b.hidden = true;
+}
+setInterval(renderBanner, 60000);
+async function renderAuto() {
+  const el = $('#auto-card'); if (!el) return; let snaps = []; try { snaps = (await idbAll('snap')).sort((a, b) => b.t - a.t); } catch (e) {}
+  let persisted = null; try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) {}
+  el.innerHTML = `<h3>Automatisches Speichern</h3>
+    <div class="sum-row"><span>Interne Stände</span><span>${snaps.length ? `${snaps.length} gespeichert, letzter ${fmtTS(snaps[0].t)}` : 'noch keiner (entsteht nach einer Änderung)'}</span><b></b></div>
+    <small class="muted">Die Kasse legt nach jeder Änderung selbst einen Stand im Browser ab (die letzten 20). Damit lässt sich ein früherer Zustand zurückholen.</small>
+    ${snaps.slice(0, 6).map(s => `<div class="mv"><span>${fmtTS(s.t)} · ${s.n} Buchungen</span><b></b><button class="btn sm" data-snap="${s.t}">Wiederherstellen</button></div>`).join('')}
+    <div class="sum-row"><span>Dauerhafter Speicher</span><span>${persisted === null ? 'vom Browser nicht angeboten' : persisted ? 'erlaubt: der Browser löscht die Daten nicht von selbst' : 'nicht zugesagt: der Browser kann Daten bei Platzmangel löschen'}</span><b>${persisted === false ? '<button class="btn sm primary" id="auto-persist">Erlauben</button>' : ''}</b></div>
+    ${fsSupported ? `<div class="sum-row"><span>Speicherdatei</span><span>${fsHandle ? `${esc(fsHandle.name || 'Datei')} · ${fsState === 'ok' ? 'aktiv' : fsState === 'perm' ? 'Zugriff erlauben' : fsState === 'err' ? 'Fehler beim Schreiben' : '…'}${state.auto.fileT ? ' · zuletzt ' + fmtTS(state.auto.fileT) : ''}` : 'nicht festgelegt'}</span><b></b></div>
+      <div class="actions-card" style="padding:0;margin-top:8px"><button class="btn primary" id="auto-pick">${fsHandle ? 'Andere Datei wählen …' : 'Speicherdatei wählen …'}</button>${fsHandle ? '<button class="btn" id="auto-stop">Beenden</button>' : ''}</div>
+      <small class="muted">Nach einmaliger Erlaubnis schreibt die Kasse bei jeder Änderung den aktuellen Stand in diese Datei (zum Beispiel in einen Cloud-Ordner).</small>`
+    : `<small class="muted">Dieser Browser (zum Beispiel Safari auf dem iPad) erlaubt Webseiten nicht, selbst Dateien zu speichern. Stattdessen erinnert die Kasse ans Sichern: ein Tipp, dann „In Dateien sichern“.</small>`}
+    ${fsSupported && fsHandle ? '' : `<label class="field-row"><span><b>Erinnerung zum Sichern</b><small>Wenn Buchungen so lange nicht gesichert sind.</small></span><select id="auto-remind"><option value="0">Aus</option><option value="15">Nach 15 Minuten</option><option value="30">Nach 30 Minuten</option><option value="60">Nach 60 Minuten</option></select></label>`}`;
+  const sel = $('#auto-remind'); if (sel) sel.value = String(state.auto.remind || 0);
+}
+async function autoPick() {
+  try {
+    const h = await window.showSaveFilePicker({ suggestedName: 'kasse-aktuell.json', types: [{ description: 'Kasse-Sicherung', accept: { 'application/json': ['.json'] } }] });
+    fsHandle = h; fsState = 'ok'; try { await idbPut('meta', h, 'fs'); } catch (e) {}
+    audit('daten', 'Speicherdatei festgelegt: ' + (h.name || '')); autoLast = { sig: '', t: 0 }; await autoSnapshot(true); renderAuto(); renderBanner();
+  } catch (e) {}
+}
+document.addEventListener('change', e => { if (e.target.id === 'auto-remind') { state.auto.remind = +e.target.value; save(); renderBanner(); } if (e.target.id === 'close-day') { closeDay = e.target.value; closeRender(); } });
+
 // --- Gesamtauswertung: CSV-Dateien mehrerer Kassen laden und zusammenführen
 function renderMerge() {
   const F = state.merge.files, A = Kasse.combineExports(F);
@@ -1075,7 +1269,7 @@ $('#mv-form').addEventListener('submit', e => {
   e.preventDefault();
   const amt = parse($('#mv-amt').value.trim());
   if (amt === null || amt <= 0) { $('#mv-err').textContent = 'Bitte einen Betrag eingeben, z. B. 50'; return; }
-  state.moves.push({ id: uid('m'), t: Date.now(), amt: mvKind === 'ein' ? amt : -amt, note: $('#mv-note').value.trim() });
+  state.moves.push({ id: uid('m'), t: Date.now(), amt: mvKind === 'ein' ? amt : -amt, note: $('#mv-note').value.trim() }); audit('kasse', `${mvKind === 'ein' ? 'Einlage' : 'Entnahme'} ${euro(amt)}${$('#mv-note').value.trim() ? ' · ' + $('#mv-note').value.trim() : ''}`);
   save(); $('#mv-dlg').close(); renderAdmin();
 });
 function reportLines(c) {
@@ -1113,6 +1307,8 @@ function reportLines(c) {
   hr(); l('UMSÄTZE (brutto, ohne Storno)', true);
   standIds().forEach(id => { const k = valid.filter(x => x.stand === id).length; lr(`${labelOf(id)}: ${k} ${k === 1 ? 'Buchung' : 'Buchungen'}, ${cnt[id] || 0} Artikel`, money(rev[id] || 0)); });
   lr('Gesamt', money(Object.values(rev).reduce((x, y) => x + y, 0)), true);
+  { const B = buildClosing(null), sts = []; B.products.forEach(p => { if (!sts.includes(p[0])) sts.push(p[0]); });
+    if (B.products.length) { hr(); l('VERKAUFTE PRODUKTE (' + B.items + ')', true); sts.forEach(st => { l(st, true); B.products.filter(p => p[0] === st).forEach(p => lr('  ' + p[2] + ' × ' + p[1], money(p[3]))); }); if (B.disc) lr('Rabatte und Gratis', money(B.disc)); if (B.pfand) lr('Pfand (Ausgabe minus Rückgabe)', money(B.pfand)); } }
   { const T = timingStats(), R = rushStats();
     if (T.all.prep.n || T.all.serve.n) { l(''); l('WARTEZEITEN', true); if (T.all.prep.n) lr('Bestellung bis fertig (Ø, ' + T.all.prep.n + ' Bestellungen)', fmtDur(T.all.prep.avg)); if (T.all.serve.n) lr('Bestellung bis Ausgabe (Ø, ' + T.all.serve.n + ' Bestellungen)', fmtDur(T.all.serve.avg)); }
     if (R.peak) { l(''); l('ANDRANG', true); lr('Stärkste Zeit: ' + hhmm(R.peak.b) + '–' + hhmm(R.peak.b + 1) + ' Uhr', R.peak.n + ' Buchungen'); } }
@@ -1254,11 +1450,11 @@ function openReceiptHead() {
 $('#rc-form').addEventListener('submit', e => {
   e.preventDefault();
   Object.assign(state.receipt, { name: $('#r-name').value.trim(), addr: $('#r-addr').value.trim(), tax: $('#r-tax').value.trim(), foot: $('#r-foot').value.trim() });
-  save(); $('#rc-dlg').close();
+  audit('einstellung', 'Bon-Kopf geändert'); save(); $('#rc-dlg').close();
 });
 $('#r-cancel').addEventListener('click', () => $('#rc-dlg').close());
 $('#pp-mode').addEventListener('change', e => { state.ppMode = e.target.value; save(); renderAdmin(); });
-$('#tip-toggle').addEventListener('change', e => { state.tip.on = e.target.checked; save(); renderAdmin(); });
+$('#tip-toggle').addEventListener('change', e => { state.tip.on = e.target.checked; audit('einstellung', 'Spende bei Barzahlung: ' + (e.target.checked ? 'an' : 'aus')); save(); renderAdmin(); });
 $('#lock-select').addEventListener('change', e => { state.lock = e.target.value || null; if (state.lock) state.stand = state.lock; save(); renderAdmin(); });
 function setDesign(p) { state.design = Object.assign({}, Theme.resolve(state.design), p); save(); Theme.apply(state.design); renderAdmin(); }
 $('#d-theme').addEventListener('change', e => setDesign({ theme: e.target.value }));
@@ -1274,13 +1470,13 @@ $('#order-mode').addEventListener('change', e => { state.orderMode = e.target.va
 $('#sound-mode').addEventListener('change', e => { state.sound.mode = e.target.value; Sound.setup(state.sound); save(); Sound.unlock(); Sound.play('booked', true); });
 $('#sound-booked').addEventListener('change', e => { state.sound.tones = Object.assign({}, state.sound.tones, { booked: e.target.checked }); Sound.setup(state.sound); save(); });
 $('#sound-ready').addEventListener('change', e => { state.sound.tones = Object.assign({}, state.sound.tones, { ready: e.target.checked }); Sound.setup(state.sound); save(); });
-$('#eco-toggle').addEventListener('change', e => { state.eco.on = e.target.checked; save(); ecoApply(); });
+$('#eco-toggle').addEventListener('change', e => { state.eco.on = e.target.checked; save(); ecoApply(); fsInit(); renderBanner(); });
 $('#eco-idle').addEventListener('change', e => { state.eco.idle = +e.target.value; save(); ecoIdleCheck(); });
 $('#kitchen-toggle').addEventListener('change', e => { state.kitchen.on = e.target.checked; save(); kitchenBadge(); renderAdmin(); });
 $('#share-toggle').addEventListener('change', e => { state.share.on = e.target.checked; save(); renderAdmin(); });
-$('#rc-toggle').addEventListener('change', e => { state.receipt.on = e.target.checked; save(); renderAdmin(); });
+$('#rc-toggle').addEventListener('change', e => { state.receipt.on = e.target.checked; audit('einstellung', 'Bons: ' + (e.target.checked ? 'an' : 'aus')); save(); renderAdmin(); });
 
-$('#vat-toggle').addEventListener('change', e => { state.vat.on = e.target.checked; save(); renderAdmin(); });
+$('#vat-toggle').addEventListener('change', e => { state.vat.on = e.target.checked; audit('einstellung', 'MwSt-Ausweis: ' + (e.target.checked ? 'an' : 'aus')); save(); renderAdmin(); });
 
 $('#restore-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) backupRestore(f); });
 
