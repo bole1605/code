@@ -383,3 +383,13 @@ body.theme-xmas .foot{position:relative;z-index:2;color:#44505F}body.theme-xmas 
 /* v39: Stromsparmodus – keine Animationen, keine Hintergrundebenen */
 [data-eco] *,[data-eco] *::before,[data-eco] *::after{animation:none!important;transition:none!important}
 [data-eco] #wm,[data-eco] #xmas-scene,[data-eco] #snow{display:none!important}
+
+/* v40: Effizienz */
+.n-sug,.n-free{width:100%;min-height:56px;margin:0 0 10px}.n-free{min-height:46px;color:var(--red);font-size:15px}
+.disc-q{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0}.disc-q .btn{min-height:54px}.disc-q .btn:first-child{grid-column:1/-1}
+.again{display:block;width:100%;margin-top:12px;text-align:left;font-size:15px;min-height:48px;white-space:normal}
+.admin-nav{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+.admin-nav button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;background:var(--fill);font-weight:600;color:var(--brand-text);white-space:nowrap}
+#admin .card{scroll-margin-top:150px}
+
+.ord-find{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--sep);background:var(--bg);color:var(--label);font-size:17px;padding:0 14px}
