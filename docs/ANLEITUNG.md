@@ -1,6 +1,6 @@
 # Anleitung Kasse – Weihnachtsmarkt
 
-Stand dieser Anleitung: Version **v41** (die Versionsnummer steht oben rechts in der App).
+Stand dieser Anleitung: Version **v42** (die Versionsnummer steht oben rechts in der App).
 
 ---
 
@@ -237,6 +237,36 @@ Verwaltung → Karte **„Stromsparen“**.
 - **Sprungleiste in der Verwaltung:** Oben in der Verwaltung führen die Tasten Kasse, Umsatz, Ausgaben, Zeiten, Gesamt, Buchungen, Bestellungen, Töne, Design, Strom und Sicherung direkt zum Abschnitt.
 - **Passend bucht sofort:** Im Zahlungsfenster verbucht **„Passend“** die Buchung gleich (genau bezahlt, kein Rückgeld). Das gilt nur, wenn nichts mehr fehlt: Ist vorher eine Spende eingetippt, bucht „Passend“ nicht von selbst. Bei Nummer von Hand folgt danach das Nummernfenster. Falls eine Buchung falsch war: in der Verwaltung stornieren.
 - **Taste C** löscht in allen Ziffernblöcken den ganzen Wert.
+
+## 5q. Tagesabschluss mit verkauften Produkten
+
+Verwaltung → Karte **„Tagesabschluss“** (oder nach dem Kassensturz die Taste **„Tagesabschluss …“**).
+- Das Fenster zeigt für den gewählten **Tag**: Bons (Nr. von bis, Stornos), Umsatz bar und PayPal, Spenden, Ausgaben und **alle verkauften Produkte je Sparte** mit Anzahl und Betrag. Rabatte, Gratis und Pfand stehen extra, sodass die Summe wieder den Umsatz ergibt. Darunter der Kassensturz des Tages (Soll/Ist), falls erfasst.
+- **„Vorschau (PDF)“** erzeugt den Bericht, ohne ihn festzuschreiben.
+- **„Abschluss festschreiben (Nr. N)“** vergibt eine **fortlaufende Nummer**, speichert den Abschluss unveränderlich (er steht in der Liste und im Änderungsprotokoll) und erzeugt das PDF mit Unterschriftszeilen. Alte Abschlüsse lassen sich jederzeit mit **„PDF“** noch einmal ausgeben, sie ändern sich nicht.
+- Empfehlung: Jeden Verkaufstag mit **Kassensturz** beenden, dann den Abschluss festschreiben, das PDF und die Sicherung an die Verwaltung der Kirchengemeinde geben.
+- Auch der **Kassenbericht** enthält jetzt die Liste der verkauften Produkte.
+
+## 5r. Automatisches Speichern
+
+Verwaltung → Karte **„Automatisches Speichern“**.
+- **Interne Stände:** Nach jeder Änderung legt die Kasse selbst einen Stand im Browser ab (die letzten 20). Über **„Wiederherstellen“** holen Sie einen früheren Zustand zurück; der jetzige Stand wird vorher gesichert.
+- **Dauerhafter Speicher:** „Erlauben“ bittet den Browser, die Daten nicht von selbst zu löschen. Der Browser entscheidet; er kann die Bitte ablehnen.
+- **Speicherdatei (nur Chrome oder Edge am Computer):** Mit **„Speicherdatei wählen …“** wählen Sie einmal eine Datei und erlauben das Schreiben. Danach schreibt die Kasse bei jeder Änderung den kompletten Stand hinein (zum Beispiel in einen Cloud-Ordner). Läuft die Erlaubnis ab, erscheint ein Hinweis **„Erlauben“**.
+- **iPad und andere Browser ohne Dateizugriff:** Safari erlaubt Webseiten nicht, selbst Dateien zu speichern. Stattdessen erscheint eine **Erinnerung zum Sichern** („N Buchungen sind noch nicht gesichert“) mit **„Jetzt sichern“**: ein Tipp, dann „In Dateien sichern“. Die Zeit bis zur Erinnerung stellen Sie in der Karte ein.
+- Die Sicherung (JSON) enthält jetzt auch Tagesabschlüsse, Bestellungen und das Änderungsprotokoll.
+
+## 5s. Finanzamt und Prüfung
+
+Verwaltung → Karte **„Finanzamt und Prüfung“**. Ausführlich mit Quellen: `docs/FINANZAMT.md`.
+- **Wichtig:** Die Kasse hat **keine zertifizierte TSE** und ist keine zertifizierte Registrierkasse. Bitte vor dem Markt mit der Verwaltung der Kirchengemeinde klären, ob für das Fest eine offene Ladenkasse mit Tagesabschluss genügt oder eine zertifizierte Kasse nötig ist.
+- **Prüfliste:** zeigt mit ✓ und ✗, was noch fehlt (Bon-Kopf, Umsatzsteuer-Hinweis, Protokoll unverändert, Tagesabschluss und Kassensturz für heute, Sicherung).
+- **Änderungsprotokoll:** Jede Buchung und jede Änderung (Storno, Nummer ändern, Preise, Ausgaben, Kassensturz, Abschluss, Sicherung, Einstellungen, Passwort) wird mit Zeit und Prüfsumme verkettet gespeichert und nicht verändert. **„Protokoll prüfen“** meldet, ob alles lückenlos und unverändert ist, oder den ersten fehlerhaften Eintrag. Das Protokoll lässt sich als CSV speichern; die Prüfsumme des Protokolls steht auch im Tagesabschluss.
+- **Einzelaufzeichnungen (CSV):** eine Zeile je Position jeder Buchung (Bon, Zeit, Sparte, Artikel, Menge, Preis, MwSt, Zahlart, Status) für die Prüfung.
+- **Verfahrensdokumentation (PDF):** Vorlage mit den Daten dieser Kasse, von der verantwortlichen Person zu prüfen und zu unterschreiben.
+- **Bon:** Im Bon-Kopf stehen Name und Anschrift; für die Umsatzsteuer schalten Sie den MwSt-Rechner ein oder tragen im Feld „Steuernummer oder Hinweis zur Umsatzsteuer“ einen Hinweis ein.
+- **Nicht löschen:** Fehlbuchungen werden **storniert**, nicht gelöscht. „Alle Buchungen löschen“ fragt vorher nach einer Sicherung und wird protokolliert.
+- **Aufbewahrung:** Tagesabschlüsse, Sicherungsdateien und Verfahrensdokumentation gehören an einen sicheren Ort der Verwaltung und sind je nach Unterlage 8 bis 10 Jahre aufzubewahren (bitte mit der Verwaltung klären).
 
 ## 5d. Kassensturz und Kassenbericht
 

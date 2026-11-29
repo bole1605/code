@@ -124,6 +124,27 @@ t('Gesamtauswertung: CSV lesen (Anführungszeichen, Semikolon im Text) und mehre
   assert.ok(lines.every(l => !/[−→]/.test(l.t)), 'nur Zeichen, die das PDF kann'); assert.ok(Buffer.from(K.makePdf(lines, { w: 595.28, h: 841.89, m: 36, fs: 10, lh: 12.5 })).toString('latin1').startsWith('%PDF-'));
   n++; console.log('ok  Gesamtauswertung: CSV lesen und mehrere Kassen zusammenrechnen');
 });
+t('Prüfbarkeit: SHA-256, Änderungsprotokoll (Hash-Kette), Tagesabschluss und Verfahrensdokumentation', () => {
+  if (!K.sha256) return;
+  const c = require('crypto'), ref = s => c.createHash('sha256').update(s).digest('hex');
+  for (const s of ['', 'abc', 'Größe € – ü', 'a'.repeat(55), 'a'.repeat(56), 'a'.repeat(64), 'x'.repeat(1000)]) assert.strictEqual(K.sha256(s), ref(s), 'SHA-256 ' + s.length);
+  const log = []; ['Bon 1', 'Bon 2', 'Storno 2'].forEach((x, i) => log.push(K.auditNext(log, 'buchung', x, 1000 + i)));
+  assert.deepStrictEqual([K.auditVerify(log).ok, K.auditVerify(log).n, K.auditVerify(log).head], [true, 3, log[2].h]);
+  const a = JSON.parse(JSON.stringify(log)); a[1].tx = 'Bon 2 (geändert)'; assert.deepStrictEqual([K.auditVerify(a).ok, K.auditVerify(a).at], [false, 2], 'geänderter Eintrag fällt auf');
+  const b = JSON.parse(JSON.stringify(log)); b.splice(1, 1); assert.strictEqual(K.auditVerify(b).ok, false, 'gelöschter Eintrag fällt auf');
+  const d = JSON.parse(JSON.stringify(log)); d.reverse(); assert.strictEqual(K.auditVerify(d).ok, false, 'vertauschte Reihenfolge fällt auf');
+  assert.strictEqual(K.auditVerify(log.slice(0, 2)).ok, true, 'Kürzen am Ende ist nur über die gedruckte Prüfsumme erkennbar'); assert.notStrictEqual(K.auditVerify(log.slice(0, 2)).head, log[2].h);
+  assert.deepStrictEqual([K.dayKey(new Date(2026, 10, 9, 23, 59).getTime()), K.dayLabel('2026-11-09')], ['2026-11-09', '09.11.2026']);
+  const r = { n: 3, day: '2026-11-29', t: Date.UTC(2026, 10, 29, 20), bons: 4, from: 7, to: 10, storno: { n: 1, sum: 300 }, rev: 1150, bar: 800, paypal: 350, tip: 50, tipBar: 50, exp: 500, expRows: [['Metro', 500, 'Crêpes']], items: 3, disc: 0, pfand: 0, cash: true, ein: 0, ent: 0,
+    products: [['Crêpes', 'Nutella', 2, 800], ['Crêpes', 'Käse', 1, 350]], count: { t: Date.UTC(2026, 10, 29, 19), soll: 800, ist: 800, diff: 0 }, auditN: 12, auditHead: 'ab'.repeat(32) };
+  const L = K.closingLines(r, { name: 'Kirchengemeinde', addr: 'Kirchstraße 15; 71665 Vaihingen' }).map(x => x.t);
+  assert.ok(L.some(x => x.startsWith('TAGESABSCHLUSS Nr. 3')) && L.some(x => /2 × Nutella\s+8,00 €/.test(x)) && L.some(x => /Bons \(fortlaufend\)\s+Nr\. 7 bis 10: 4/.test(x)) && L.some(x => x.includes('ab'.repeat(32))) && L.some(x => x.includes('Unterschrift')), L.join('\n'));
+  assert.ok(L.every(x => x.length <= 80) && L.every(x => !/[−→]/.test(x)), 'Zeilenbreite und Zeichensatz');
+  const V = K.verfahrenLines({ name: 'Kirchengemeinde', addr: 'Kirchstraße 15', date: '29.11.2026', version: 'v42', sales: 10, closings: 1, audit: 15, lastBackup: '' }).map(x => x.t);
+  assert.ok(V.some(x => x.includes('VERFAHRENSDOKUMENTATION')) && V.some(x => x.includes('TSE')) && V.some(x => x.includes('Datensicherung'.toUpperCase())) && V.every(x => x.length <= 80), V.join('\n').slice(0, 400));
+  assert.ok(Buffer.from(K.makePdf(K.closingLines(r), { w: 595.28, h: 841.89, m: 36, fs: 10, lh: 12.5 })).toString('latin1').startsWith('%PDF-'));
+  n++; console.log('ok  Prüfbarkeit: SHA-256, Änderungsprotokoll, Tagesabschluss, Verfahrensdokumentation');
+});
 t('Bestellnummern je Sparte, pro Tag neu', () => {
   if (!K.nextOrder) return;
   let r = K.nextOrder(null, 'crepes', 'C', '2026-11-26'); assert.strictEqual(r.no, 'C1');

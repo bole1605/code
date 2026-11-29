@@ -260,5 +260,89 @@ function mergedLines(A) {   // Zeilen für das PDF (feste Schrift, 80 Zeichen)
   return out;
 }
 
-  return { COLORS, PALETTE, migrateColor, defaultPrefix, nextOrder, DENOMS, countTotal, luminance, contrast, textOn, bonEncode, bonDecode, isEmail, mailtoUrl, parse, vatPart, normalizeLink, migrateCatalog, ppEmbeds, paypalUrl, calcPay, cashSeries, payTotals, enc, wrapText, makePdf, parseCsv, parseExport, combineExports, mergedCsv, mergedLines };
+// --- Prüfbarkeit (GoBD): Prüfsumme, Änderungsprotokoll als Hash-Kette, Tagesabschluss, Verfahrensdokumentation ------------------
+const PR = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311];
+const K256 = PR.map(p => Math.floor((Math.cbrt(p) % 1) * 4294967296)), H256 = PR.slice(0, 8).map(p => Math.floor((Math.sqrt(p) % 1) * 4294967296));
+function sha256(msg) {   // SHA-256 (synchron), Ergebnis als Hexadezimaltext
+  const b = new TextEncoder().encode(String(msg)), l = b.length, n = ((l + 9 + 63) >> 6) << 6, w = new Uint8Array(n), dv = new DataView(w.buffer);
+  w.set(b); w[l] = 0x80; dv.setUint32(n - 4, (l * 8) >>> 0); dv.setUint32(n - 8, Math.floor(l * 8 / 4294967296));
+  const H = H256.slice(), W = new Uint32Array(64), rr = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < n; o += 64) {
+    for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) { const x = W[i - 15], y = W[i - 2]; W[i] = (W[i - 16] + (rr(x, 7) ^ rr(x, 18) ^ (x >>> 3)) + W[i - 7] + (rr(y, 17) ^ rr(y, 19) ^ (y >>> 10))) >>> 0; }
+    let [a, b2, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K256[i] + W[i]) >>> 0, t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b2) ^ (a & c) ^ (b2 & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b2; b2 = a; a = (t1 + t2) >>> 0;
+    }
+    [a, b2, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; });
+  }
+  return H.map(x => x.toString(16).padStart(8, '0')).join('');
+}
+const AUDIT_START = '0'.repeat(64);
+const auditSum = (prev, i, t, ty, tx) => sha256(prev + '|' + i + '|' + t + '|' + ty + '|' + tx);
+function auditNext(log, ty, tx, t) {   // nächster Eintrag: verkettet mit der Prüfsumme des vorherigen
+  const prev = log.length ? log[log.length - 1].h : AUDIT_START, i = log.length + 1, tt = t || Date.now();
+  return { i, t: tt, ty, tx: String(tx), h: auditSum(prev, i, tt, ty, String(tx)) };
+}
+function auditVerify(log) {   // ok = alle Einträge lückenlos und unverändert; sonst Nummer des ersten fehlerhaften Eintrags
+  let prev = AUDIT_START;
+  for (let k = 0; k < log.length; k++) { const e = log[k]; if (e.i !== k + 1 || e.h !== auditSum(prev, e.i, e.t, e.ty, e.tx)) return { ok: false, at: k + 1, n: log.length }; prev = e.h; }
+  return { ok: true, n: log.length, head: prev };
+}
+
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dayLabel = k => { const m = /(\d{4})-(\d{2})-(\d{2})/.exec(k); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(k); };
+const moneyPdf = c => (c < 0 ? '-' : '') + (Math.abs(c) / 100).toFixed(2).replace('.', ',') + ' €';
+
+function closingLines(r, head) {   // Zeilen für den Tagesabschluss (PDF/Druck); r = festgeschriebener Abschluss
+  head = head || {}; const N = 80, out = [], l = (t, b) => out.push({ t: String(t), b: !!b }), hr = () => l('-'.repeat(N));
+  const lr = (a, b, bold) => { b = String(b); const left = a.length > N - b.length - 1 ? a.slice(0, N - b.length - 2) + '…' : a; l(left.padEnd(N - b.length) + b, bold); };
+  if (head.name) l(head.name, true); if (head.addr) String(head.addr).split(/;|\n/).forEach(x => l(x.trim())); l('');
+  l(`TAGESABSCHLUSS Nr. ${r.n}` + (r.draft ? ' (Vorschau, nicht festgeschrieben)' : ''), true); l(`Tag: ${dayLabel(r.day)} · erstellt ${r.t ? new Date(r.t).toLocaleString('de-DE') : ''}`); hr();
+  lr('Bons (fortlaufend)', r.bons ? `Nr. ${r.from} bis ${r.to}: ${r.bons}` : 'keine'); lr('davon storniert', `${r.storno.n} (${moneyPdf(r.storno.sum)})`);
+  lr('Umsatz (brutto, ohne Storno)', moneyPdf(r.rev), true); lr('  davon Bar', moneyPdf(r.bar)); lr('  davon PayPal', moneyPdf(r.paypal)); lr('Spenden (nicht im Umsatz)', moneyPdf(r.tip));
+  lr('Ausgaben des Tages', moneyPdf(-r.exp)); lr('Verkaufte Produkte (ohne Pfand)', String(r.items)); hr();
+  l('VERKAUFTE PRODUKTE', true);
+  const stands = []; r.products.forEach(p => { if (!stands.includes(p[0])) stands.push(p[0]); });
+  stands.forEach(st => { l(st, true); r.products.filter(p => p[0] === st).forEach(p => lr('  ' + p[2] + ' × ' + p[1], moneyPdf(p[3]))); });
+  if (!r.products.length) l('Keine Produkte verkauft.');
+  if (r.disc) lr('Rabatte und Gratis', moneyPdf(r.disc)); if (r.pfand) lr('Pfand (Ausgabe minus Rückgabe)', moneyPdf(r.pfand));
+  lr('Summe = Umsatz', moneyPdf(r.rev), true); hr();
+  if (r.cash) { l('KASSE (BARGELD)', true); lr('Bar eingenommen', moneyPdf(r.bar)); lr('Spenden bar', moneyPdf(r.tipBar)); lr('Einlagen', moneyPdf(r.ein)); lr('Entnahmen', moneyPdf(-r.ent)); }
+  if (r.count) { l('Kassensturz: ' + new Date(r.count.t).toLocaleTimeString('de-DE'), true); lr('Soll', moneyPdf(r.count.soll)); lr('Gezählt', moneyPdf(r.count.ist)); lr(r.count.diff === 0 ? 'Differenz (Kasse stimmt)' : r.count.diff > 0 ? 'Überschuss' : 'Fehlbetrag', moneyPdf(r.count.diff), true); }
+  else l('Kein Kassensturz an diesem Tag erfasst.');
+  if (r.expRows && r.expRows.length) { hr(); l('AUSGABEN', true); r.expRows.forEach(e => lr('  ' + e[0] + (e[2] ? ' (' + e[2] + ')' : ''), moneyPdf(-e[1]))); }
+  hr(); l('Protokoll-Prüfsumme (Änderungsprotokoll, ' + (r.auditN || 0) + ' Einträge):'); l(r.auditHead || '–');
+  l(''); l('Datum, Unterschrift Kassenführung: ______________________________'); l(''); l('Datum, Unterschrift Prüfung:          ______________________________');
+  return out;
+}
+
+function verfahrenLines(i) {   // Vorlage einer Verfahrensdokumentation (GoBD) – Angaben aus der Kasse, Rest als Text
+  const N = 80, out = [], l = (t, b) => out.push({ t: String(t), b: !!b }), wrap = t => wrapText(String(t), N).forEach(x => l(x)), hr = () => l('-'.repeat(N));
+  l('VERFAHRENSDOKUMENTATION KASSE (Vorlage)', true); l(i.name || ''); if (i.addr) l(i.addr); l(`Stand: ${i.date} · Programm: Kasse ${i.version}`); hr();
+  l('1. ALLGEMEINE BESCHREIBUNG', true);
+  wrap('Einsatz: Kassierung bei Veranstaltungen der Kirchengemeinde (zum Beispiel Weihnachtsmarkt). Verkauft werden Speisen, Getränke und Karten gegen Barzahlung oder PayPal. Die Kasse läuft als Web-App im Browser auf Tablets; jedes Tablet führt eine eigene Kasse. Die Daten liegen nur auf dem jeweiligen Gerät.');
+  hr(); l('2. ANWENDERDOKUMENTATION (Ablauf)', true);
+  ['Der Verkauf wird als Bon erfasst, bezahlt (bar/PayPal) und verbucht. Jede Buchung erhält eine fortlaufende Bon-Nummer, Datum und Uhrzeit.',
+   'Bestellungen können eine Nummer (Märkchen) erhalten. Die Nummer kann nachträglich geändert werden; die Änderung wird protokolliert.',
+   'Fehlbuchungen werden nicht gelöscht, sondern storniert. Die Stornobuchung bleibt sichtbar und im Änderungsprotokoll nachvollziehbar.',
+   'Verwaltung (Storno, Auswertung, Einstellungen) ist durch ein Passwort geschützt, das nur die Kassenführung kennt.',
+   'Kassenführung: Anfangsbestand, Einlagen/Entnahmen, Ausgaben und Kassensturz (gezähltes Bargeld mit Soll/Ist-Vergleich) werden erfasst.',
+   'Am Ende jedes Verkaufstags wird ein fortlaufend nummerierter Tagesabschluss mit allen verkauften Produkten festgeschrieben und gespeichert.'].forEach(t => wrap('- ' + t));
+  hr(); l('3. TECHNISCHE SYSTEMDOKUMENTATION', true);
+  [`Programm: Kasse ${i.version} (Web-App, im Browser, ohne Server). Speicher: Browser-Speicher des Geräts, zusätzlich automatische interne Stände und Sicherungsdateien.`,
+   'Änderungsprotokoll: Jede Buchung und jede Änderung wird mit Zeit und einer Prüfsumme (SHA-256) verkettet protokolliert; nachträgliche Änderungen fallen bei der Prüfung auf.',
+   'Export: CSV-Dateien (Zahlen, Einzelaufzeichnungen je Position, Änderungsprotokoll), Tagesabschluss als PDF.'].forEach(t => wrap('- ' + t));
+  hr(); l('4. DATENSICHERUNG UND AUFBEWAHRUNG', true);
+  ['Sicherungsdatei (JSON) und Tagesabschlüsse werden nach jedem Verkaufstag gespeichert und an die Verwaltung der Kirchengemeinde übergeben.',
+   `Anzahl Buchungen auf diesem Gerät: ${i.sales}; Tagesabschlüsse: ${i.closings}; Protokolleinträge: ${i.audit}; letzte Sicherung: ${i.lastBackup || 'noch keine'}.`,
+   'Aufbewahrung: Aufzeichnungen und Abschlüsse sind unveränderbar und mindestens so lange aufzubewahren, wie das Steuerrecht es verlangt (je nach Unterlage 8 bis 10 Jahre; bitte mit der Verwaltung der Kirchengemeinde klären).'].forEach(t => wrap('- ' + t));
+  hr(); l('5. HINWEIS ZUR TECHNISCHEN SICHERHEITSEINRICHTUNG (TSE)', true);
+  wrap('Diese Kasse enthält keine zertifizierte technische Sicherheitseinrichtung (TSE) und ist keine zertifizierte Registrierkasse. Ob für den Einsatz eine TSE nötig ist oder eine offene Ladenkasse (Kassenbericht mit Zählprotokoll und Einzelaufzeichnungen) genügt, ist vor dem Einsatz mit der Verwaltung der Kirchengemeinde, dem Steuerberater oder dem Finanzamt zu klären.');
+  hr(); l('Datum, Unterschrift verantwortliche Person: ______________________________');
+  return out;
+}
+
+  return { COLORS, PALETTE, migrateColor, defaultPrefix, nextOrder, DENOMS, countTotal, luminance, contrast, textOn, bonEncode, bonDecode, isEmail, mailtoUrl, parse, vatPart, normalizeLink, migrateCatalog, ppEmbeds, paypalUrl, calcPay, cashSeries, payTotals, enc, wrapText, makePdf, parseCsv, parseExport, combineExports, mergedCsv, mergedLines, sha256, auditNext, auditVerify, dayKey, dayLabel, closingLines, verfahrenLines };
 });

@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=41">
-<script src="logic.js?v=41"></script>
-<script src="theme.js?v=41"></script>
+<link rel="stylesheet" href="styles.css?v=42">
+<script src="logic.js?v=42"></script>
+<script src="theme.js?v=42"></script>
 </head>
 <body>
 <div id="wm" aria-hidden="true"></div>
@@ -76,7 +76,7 @@
     </aside>
   </div>
 
-  <footer class="foot"><span>Copyright by Leo B. und Pascal B. - 2026</span><span class="ver">v41</span></footer>
+  <footer class="foot"><span>Copyright by Leo B. und Pascal B. - 2026</span><span class="ver">v42</span></footer>
 
 </div>
 
@@ -162,14 +162,16 @@
   <header class="top">
     <h1>Verwaltung</h1>
     <button class="btn primary" id="admin-close">Fertig</button>
-    <nav id="admin-nav" class="admin-nav" aria-label="Springe zu"><button data-jump="cash-card">Kasse</button><button data-jump="admin-summary">Umsatz</button><button data-jump="exp-card">Ausgaben</button><button data-jump="stat-card">Zeiten</button><button data-jump="merge-card">Gesamt</button><button data-jump="sales-list">Buchungen</button><button data-jump="kitchen-card">Bestellungen</button><button data-jump="sound-card">Töne</button><button data-jump="design-card">Design</button><button data-jump="eco-card">Strom</button><button data-jump="backup-card">Sicherung</button></nav>
+    <nav id="admin-nav" class="admin-nav" aria-label="Springe zu"><button data-jump="cash-card">Kasse</button><button data-jump="admin-summary">Umsatz</button><button data-jump="close-card">Abschluss</button><button data-jump="exp-card">Ausgaben</button><button data-jump="stat-card">Zeiten</button><button data-jump="merge-card">Gesamt</button><button data-jump="tax-card">Finanzamt</button><button data-jump="sales-list">Buchungen</button><button data-jump="kitchen-card">Bestellungen</button><button data-jump="sound-card">Töne</button><button data-jump="design-card">Design</button><button data-jump="eco-card">Strom</button><button data-jump="auto-card">Speichern</button><button data-jump="backup-card">Sicherung</button></nav>
   </header>
   <div class="page-body">
     <section class="card" id="cash-card"></section>
     <section class="card" id="admin-summary"></section>
     <section class="card" id="exp-card"></section>
+    <section class="card" id="close-card"></section>
     <section class="card" id="stat-card"></section>
     <section class="card" id="merge-card"></section>
+    <section class="card" id="tax-card"></section>
     <section class="card" id="vat-summary" hidden></section>
     <section class="card switch-card">
       <label class="switch-row"><span><b>Spende bei Barzahlung</b><small>Beim Bezahlen kann eine Spende erfasst werden. Es zählt nicht zu den Einnahmen und wird getrennt ausgewiesen.</small></span>
@@ -248,6 +250,7 @@
       <label class="field-row"><span><b>Dieses Tablet nur für einen Stand</b><small>Blendet die Reiter aus, damit am Stand nicht aus Versehen eine andere Seite geöffnet wird. Den Bearbeitungsmodus und diese Verwaltung erreichst du weiterhin über den Titel.</small></span>
         <select id="lock-select"></select></label>
     </section>
+    <section class="card" id="auto-card"></section>
     <section class="card" id="backup-card">
       <h3>Datensicherung</h3>
       <small class="muted" id="backup-status"></small><small class="muted" id="storage-info"></small>
@@ -316,7 +319,7 @@
   </div>
   <div id="cs-after" hidden>
     <p id="cs-result" class="cs-result"></p>
-    <div class="sh-row"><button type="button" class="btn" id="cs-pdf">Kassenbericht (PDF)</button><button type="button" class="btn" id="cs-print">Drucken</button></div>
+    <div class="sh-row"><button type="button" class="btn primary" id="cs-close">Tagesabschluss …</button><button type="button" class="btn" id="cs-pdf">Kassenbericht (PDF)</button><button type="button" class="btn" id="cs-print">Drucken</button></div>
     <button type="button" class="btn primary sh-done" id="cs-done">Fertig</button>
   </div>
 </dialog>
@@ -331,6 +334,12 @@
     <p class="err" id="disc-err"></p>
     <div class="dlg-actions"><button type="button" class="btn" id="disc-cancel">Abbrechen</button><button type="submit" class="btn primary">Übernehmen</button></div>
   </form>
+</dialog>
+
+<dialog id="close-dlg" class="form-dlg close-dlg">
+  <h2>Tagesabschluss</h2>
+  <div id="close-body"></div>
+  <div class="dlg-actions"><button type="button" class="btn" id="close-x">Schließen</button><button type="button" class="btn" id="close-prev">Vorschau (PDF)</button><button type="button" class="btn primary" id="close-freeze">Abschluss festschreiben</button></div>
 </dialog>
 
 <dialog id="exp-dlg" class="form-dlg">
@@ -384,7 +393,7 @@
     <h2>Bon-Kopf und Fußzeile</h2>
     <label>Name des Veranstalters / Vereins<input id="r-name" autocomplete="off"></label>
     <label>Adresse (mehrere Zeilen mit Semikolon trennen)<input id="r-addr" autocomplete="off" placeholder="Musterstraße 1; 41061 Mönchengladbach"></label>
-    <label>Steuernummer oder USt-IdNr. (optional)<input id="r-tax" autocomplete="off" placeholder="Steuernr.: 123/456/78901"></label>
+    <label>Steuernummer oder Hinweis zur Umsatzsteuer (optional, steht auf dem Bon)<input id="r-tax" autocomplete="off" placeholder="Steuernr.: 123/456/78901 oder: Preise inkl. 7 % bzw. 19 % USt"></label>
     <label>Fußzeile<input id="r-foot" autocomplete="off"></label>
     <div class="dlg-actions">
       <button type="button" class="btn" id="r-cancel">Abbrechen</button>
@@ -452,11 +461,12 @@
   <input id="monitor-url" readonly style="width:100%;min-height:44px">
   <div class="dlg-actions"><button class="btn" id="monitor-copy">Link kopieren</button><button class="btn primary" id="monitor-close">Schließen</button></div>
 </dialog>
+<div id="save-banner" class="save-banner" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <pre id="print-area"></pre>
 
-<script src="qrcode.js?v=41"></script>
-<script src="sound.js?v=41"></script>
-<script src="app.js?v=41"></script>
+<script src="qrcode.js?v=42"></script>
+<script src="sound.js?v=42"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>
