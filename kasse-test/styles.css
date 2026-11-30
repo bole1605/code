@@ -403,3 +403,16 @@ body.theme-xmas .foot{position:relative;z-index:2;color:#44505F}body.theme-xmas 
 .save-banner{position:fixed;left:16px;bottom:calc(60px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:0 6px 24px rgba(0,0,0,.28);border:1px solid var(--sep);max-width:min(560px,92vw);font-size:15px}
 .save-banner[hidden]{display:none}.sum-row.aud span:last-of-type{overflow-wrap:anywhere}
 .close-dlg .dlg-actions{margin-top:18px}.close-dlg .dlg-actions .btn{min-height:56px}
+
+/* v43 */
+.auto-in{width:min(320px,48vw);min-height:44px;border-radius:12px;border:1px solid var(--sep);background:var(--bg);color:var(--label);font-size:16px;padding:0 12px}
+
+/* v43: Produktmasken */
+.cfgmark{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--brand-text)}
+.mask-dlg{width:min(640px,94vw);text-align:left;max-height:92vh;overflow:auto}.mask-g{margin:0 0 12px}.mask-gn{font-weight:700;margin:0 0 6px}.mask-ch{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:50px;padding:0 18px;border-radius:25px;background:var(--fill);font-size:17px;font-weight:600;color:var(--label)}.chip small{font-weight:500;opacity:.8}.chip[aria-pressed=true]{background:var(--brand);color:var(--brand-ink)}
+.mask-prev{margin:6px 0 14px;color:var(--label2);overflow-wrap:anywhere}
+.cfg-dlg{width:min(720px,96vw);text-align:left;max-height:92vh;overflow:auto}.cfg-g{border:1px solid var(--sep);border-radius:14px;padding:10px;margin:0 0 10px;display:flex;flex-direction:column;gap:8px}
+.cfg-gh,.cfg-c{display:grid;gap:8px;align-items:center}.cfg-gh{grid-template-columns:1fr 150px auto}.cfg-c{grid-template-columns:96px 1fr 90px 44px}
+.cfg-dlg input:not([type=checkbox]),.cfg-dlg select{min-height:44px;margin:0}.cfg-on{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--label);margin:0!important}.cfg-on input{width:22px!important;min-height:22px!important}
+.close-var{margin:-2px 0 4px 18px;font-size:14px;color:var(--label2);overflow-wrap:anywhere}
