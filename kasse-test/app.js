@@ -33,7 +33,7 @@ const DEFAULT_STANDS = [
     ]},
   ]},
 ];
-const VERSION = 42;
+const VERSION = 43;
 // Fokus ins erste Feld – aber nur, wenn die Eingabe nicht schon in einem anderen Feld des Fensters begonnen hat
 const focusFirst = sel => setTimeout(() => { const el = document.querySelector(sel), d = el.closest('dialog'); if (!d.contains(document.activeElement) || document.activeElement === d) el.focus(); }, 50);
 // Test- und Live-Version liegen auf derselben Domain: getrennter Speicher, damit sich die Daten nie vermischen
@@ -52,14 +52,16 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const PALETTE = Kasse.PALETTE;   // Logo-Farben; kein Rot: Rot ist für Löschen/Storno/Minus reserviert
 
 const RC_DEFAULT = { name: 'Evangelische Kirchengemeinde Kleinglattbach', addr: 'Kirchstraße 15; 71665 Vaihingen an der Enz', foot: 'Vielen Dank, Guten Appetit & frohe Weihnachten!' };
-let state = { design: { theme: 'standard', mode: 'auto', accent: null, logo: 'low', snow: true }, mig23: false, sound: { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: { booked: 'horn', ready: 'hell' }, mode: 'short' }, kitchen: { on: true }, orderNo: { day: '', seq: {} }, orderMode: 'manual', orderOff: {}, exp: [], adj: {}, times: {}, closings: [], auto: { remind: 30, fileT: null }, lastNo: '', merge: { files: [] }, eco: { on: false, idle: 0 }, moves: [], counts: [], lock: null, mig20: false, share: { on: true }, lastBackup: null, mig17: false, rec: null, stand: DEFAULT_STANDS[0].id, cart: {}, sales: [], seq: 0, pw: null, backup: null, migrated: false, catalog: null, vat: { on: false }, tip: { on: true }, cash: { start: 0, at: null }, ppMode: null, paypal: '', receipt: { on: true, name: RC_DEFAULT.name, addr: RC_DEFAULT.addr, tax: '', foot: RC_DEFAULT.foot } };
-try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+let state = { design: { theme: 'standard', mode: 'auto', accent: null, logo: 'low', snow: true }, mig23: false, sound: { on: true, vol: 'mid', tones: { booked: true, ready: false }, pick: { booked: 'horn', ready: 'hell' }, mode: 'short' }, kitchen: { on: true }, orderNo: { day: '', seq: {} }, orderMode: 'manual', orderOff: {}, exp: [], adj: {}, times: {}, closings: [], variants: {}, auto: { remind: 30, fileT: null, hook: '', hookKey: '', device: '', hookT: null }, lastNo: '', merge: { files: [] }, eco: { on: false, idle: 0 }, moves: [], counts: [], lock: null, mig20: false, share: { on: true }, lastBackup: null, mig17: false, rec: null, stand: DEFAULT_STANDS[0].id, cart: {}, sales: [], seq: 0, pw: null, backup: null, migrated: false, catalog: null, vat: { on: false }, tip: { on: true }, cash: { start: 0, at: null }, ppMode: null, paypal: '', receipt: { on: true, name: RC_DEFAULT.name, addr: RC_DEFAULT.addr, tax: '', foot: RC_DEFAULT.foot } };
+let loadFailed = false;
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { loadFailed = true; try { const raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(KEY + '-defekt', raw); } catch (e2) {} }   // unlesbare Daten nicht überschreiben, sondern beiseite legen
 let STANDS, ALL = {};
 function setCatalog(c) {
   STANDS = state.catalog = c;
   STANDS.forEach(s => s.groups.forEach((g, i) => { if (!g.id) g.id = s.id + '-g' + i; g.items.forEach(it => { if (typeof it.vat !== 'number') it.vat = defVat(it.id); }); }));
   ALL = {};
   STANDS.forEach(s => s.groups.forEach(g => g.items.forEach(it => { ALL[it.id] = { ...it, stand: s.id }; })));
+  Object.entries(state.variants || {}).forEach(([vid, v]) => { if (ALL[v.base]) ALL[vid] = variantOf(vid, v); });   // gewählte Varianten (Masken) bleiben als Bon-Zeilen erhalten
   if (!STANDS.some(s => s.id === state.stand)) state.stand = STANDS[0].id;
   if (state.lock && !STANDS.some(s => s.id === state.lock)) state.lock = null;   // gesperrter Stand wurde gelöscht
   if (state.lock) state.stand = state.lock;
@@ -80,7 +82,7 @@ const vatOf = (info, id) => info && info[id] && typeof info[id].vat === 'number'
 const pct = r => String(r).replace('.', ',') + ' %';
 const vatText = gr => { const e = Object.entries(gr).sort((a, b) => a[0] - b[0]); const v = e.reduce((s, [r, g]) => s + vatPart(g, +r), 0), g = e.reduce((s, [, x]) => s + x, 0);
   return { vat: v, net: g - v, text: `Netto ${euro(g - v)} · ` + e.map(([r, x]) => `MwSt ${pct(r)}: ${euro(vatPart(x, +r))}`).join(' · ') }; };
-const snap = lines => Object.fromEntries(Object.keys(lines).filter(id => ALL[id]).map(id => [id, { name: ALL[id].name, price: ALL[id].price, vat: ALL[id].vat }]));
+const snap = lines => Object.fromEntries(Object.keys(lines).filter(id => ALL[id]).map(id => [id, { name: ALL[id].name, price: ALL[id].price, vat: ALL[id].vat, ...(ALL[id].base && ALL[ALL[id].base] ? { base: ALL[id].base, bn: ALL[ALL[id].base].name } : {}) }]));
 const labelOf = id => { const s = STANDS.find(x => x.id === id); if (s) return s.label; const k = state.sales.find(x => x.stand === id); return (k && k.sl) || 'Gelöschte Seite'; };
 const itemName = (s, id) => (s.info && s.info[id] ? s.info[id].name : ALL[id] ? ALL[id].name : 'Gelöschter Artikel');
 // Übernahme der Zähler aus der Vorgängerversion (v1: nur Zähler, keine Buchungen)
@@ -102,12 +104,12 @@ if (!STANDS.some(s => s.id === state.stand)) state.stand = STANDS[0].id;
 
 Sound.setup(state.sound);
 Theme.apply(state.design);
-let autoT = 0;
+let autoT = 0, autoDue = 0;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} autoSchedule(); };
 // --- Änderungsprotokoll (GoBD): jede Buchung und Änderung, mit Prüfsumme verkettet; nur anhängen, nie ändern
 const AUD_KEY = KEY + '-audit';
 let auditLog = []; try { auditLog = JSON.parse(localStorage.getItem(AUD_KEY)) || []; } catch (e) { auditLog = []; }
-function audit(ty, tx) { try { auditLog.push(Kasse.auditNext(auditLog, ty, tx)); localStorage.setItem(AUD_KEY, JSON.stringify(auditLog)); } catch (e) {} }
+function audit(ty, tx) { try { auditLog.push(Kasse.auditNext(auditLog, ty, tx)); localStorage.setItem(AUD_KEY, JSON.stringify(auditLog)); } catch (e) {} autoSchedule(1500); }   // jede Buchung/Änderung: schon nach 1,5 s ein eigener Stand
 
 
 // --- Bestellungen für die Küchenanzeige (zweites Fenster: display.html) ---------------------------------------------------
@@ -272,7 +274,7 @@ function sold() { // verbuchte (nicht stornierte) Verkäufe; Preise/Namen stamme
     const P = perS[s.stand] = perS[s.stand] || {}, R = revS[s.stand] = revS[s.stand] || {};
     for (const [id, n] of Object.entries(s.lines)) {
       const pr = s.info && s.info[id] ? s.info[id].price : ALL[id] ? ALL[id].price : 0;
-      P[id] = (P[id] || 0) + n; R[id] = (R[id] || 0) + n * pr; if (!isPfand(id)) cnt[s.stand] = (cnt[s.stand] || 0) + n;
+      const bid = baseOf(id); P[bid] = (P[bid] || 0) + n; R[bid] = (R[bid] || 0) + n * pr; if (!isPfand(id)) cnt[s.stand] = (cnt[s.stand] || 0) + n;
       const v = vatOf(s.info, id); gr[v] = (gr[v] || 0) + n * pr; (grS[s.stand] = grS[s.stand] || {})[v] = ((grS[s.stand] || {})[v] || 0) + n * pr;
     }
   }
@@ -310,7 +312,7 @@ function build() {
             <span class="badge" data-count="${it.id}">0</span>
             <span class="name">${esc(it.name)}</span>
             ${it.sub ? `<span class="sub">${esc(it.sub)}</span>` : ''}
-            <span class="price">${priceTxt(it.price)}</span>${it.qd ? `<span class="qd">ab ${it.qd.n} Stück ${euro(it.qd.p)}</span>` : ''}
+            <span class="price">${priceTxt(it.price)}</span>${hasMask(it) ? '<span class="cfgmark">⚙ konfigurierbar</span>' : ''}${it.qd ? `<span class="qd">ab ${it.qd.n} Stück ${euro(it.qd.p)}</span>` : ''}
             <span class="rev" data-sold="${it.id}"></span>
           </button>
           <button class="minus" data-sub="${it.id}" aria-label="${esc(it.name)} vom Bon entfernen">−</button>
@@ -345,13 +347,13 @@ function update() {
   if (editing) return;
   const s = stand(), c = cart(), { perS } = sold(), per = perS[state.stand] || {};
   for (const it of items(s)) {
-    const n = c[it.id] || 0;
+    const n = qtyOf(c, it.id);
     const b = document.querySelector(`[data-count="${it.id}"]`);
     b.textContent = n; b.closest('.tile').classList.toggle('has', n > 0);
     document.querySelector(`[data-sold="${it.id}"]`).textContent = per[it.id] ? `verkauft: ${per[it.id]}` : '';
     document.querySelector(`[data-sub="${it.id}"]`).disabled = !n;
   }
-  const lines = items(s).filter(it => c[it.id]);
+  const order = items(s).map(x => x.id), lines = Object.keys(c).filter(id => ALL[id]).sort((a, b) => order.indexOf(baseOf(a)) - order.indexOf(baseOf(b))).map(id => ALL[id]);   // Varianten stehen unter dem Grundprodukt
   $('#bon-lines').innerHTML = lines.length ? lines.map(it => `
     <li><span class="bl-n">${c[it.id]}×</span>${it.kind !== 'pfand' && it.price > 0 ? `<button class="bl-name" data-disc="${it.id}" aria-label="Rabatt für ${esc(it.name)}">${esc(it.name)}${adjOf()[it.id] ? ' ✎' : ''}</button>` : `<span class="bl-name">${esc(it.name)}</span>`}
     <span class="bl-sum">${priceTxt(c[it.id] * it.price)}</span>
@@ -368,6 +370,77 @@ function update() {
   $('#pay').textContent = empty ? 'Bezahlen' : t < 0 ? `Auszahlen · ${euro(-t)}` : t === 0 ? 'Verbuchen · 0,00 €' : `Bezahlen · ${euro(t)}`;
 }
 
+// --- Produktmasken: Zutaten an/aus, Einzelauswahl und Notiz je Produkt; jede Auswahl wird zu einer eigenen Bon-Zeile (Variante)
+const baseOf = id => (ALL[id] && ALL[id].base) || String(id).split('~')[0];
+const qtyOf = (c, id) => Object.entries(c).reduce((a, [k, n]) => a + (baseOf(k) === id ? n : 0), 0);
+const hasMask = it => !!(it && !it.variant && ((it.cfg && it.cfg.length) || it.note));
+function variantOf(vid, v) { const b = ALL[v.base]; return { ...b, id: vid, base: b.id, variant: true, name: b.name + (v.label ? ' – ' + v.label : ''), price: b.price + (v.extra || 0), qd: undefined, cfg: undefined, note: undefined }; }
+function makeVariant(base, label, extra) {
+  const vid = base.id + '~' + Kasse.sha256(label + '|' + extra).slice(0, 8);
+  if (!state.variants[vid]) state.variants[vid] = { base: base.id, label, extra };
+  if (!ALL[vid]) ALL[vid] = variantOf(vid, state.variants[vid]);
+  return vid;
+}
+const resolveSub = id => { const k = Object.keys(cart()).filter(x => baseOf(x) === id); return k.length ? k[k.length - 1] : id; };   // Minus an der Kachel: zuletzt gewählte Variante
+let mask = null;
+function maskOpen(id) {
+  const it = ALL[id]; if (!it) return;
+  mask = { it, sel: {} };
+  (it.cfg || []).forEach(g => { let on = g.choices.filter(c => c.on).map(c => c.id); if (g.kind === 'single') on = on.length ? on.slice(0, 1) : (g.choices[0] ? [g.choices[0].id] : []); mask.sel[g.id] = on; });
+  $('#mask-title').textContent = it.name; $('#mask-note').value = ''; $('#mask-note-l').hidden = !it.note; maskRender(); $('#mask-dlg').showModal();
+}
+function maskResult() {
+  const it = mask.it, parts = []; let extra = 0;
+  (it.cfg || []).forEach(g => {
+    const on = mask.sel[g.id] || [];
+    if (g.kind === 'single') { const ch = g.choices.find(c => on.includes(c.id)); if (ch && !ch.on) { parts.push(ch.name); extra += ch.price || 0; } }   // Vorgabe wird nicht erwähnt
+    else g.choices.forEach(c => { const isOn = on.includes(c.id); if (c.on && !isOn) parts.push('ohne ' + c.name); else if (!c.on && isOn) { parts.push('mit ' + c.name); extra += c.price || 0; } });   // nur Abweichungen vom Standard
+  });
+  const note = $('#mask-note').value.trim().replace(/\s+/g, ' '); if (note) parts.push('Notiz: ' + note);
+  return { label: parts.join(', '), extra };
+}
+function maskRender() {
+  const it = mask.it;
+  $('#mask-body').innerHTML = (it.cfg || []).map(g => `<div class="mask-g"><div class="mask-gn">${esc(g.name)}</div><div class="mask-ch">${g.choices.map(c => `<button type="button" class="chip" data-mchip="${esc(g.id)}|${esc(c.id)}" aria-pressed="${(mask.sel[g.id] || []).includes(c.id)}">${esc(c.name)}${c.price ? ` <small>+${euro(c.price)}</small>` : ''}</button>`).join('')}</div></div>`).join('');
+  const r = maskResult(); $('#mask-ok').textContent = `Hinzufügen · ${euro(it.price + r.extra)}`; $('#mask-prev').textContent = r.label || 'Standard';
+}
+function maskChip(ref) {
+  const [gid, cid] = ref.split('|'), g = mask.it.cfg.find(x => x.id === gid); if (!g) return;
+  let on = mask.sel[gid] || [];
+  if (g.kind === 'single') on = [cid]; else on = on.includes(cid) ? on.filter(x => x !== cid) : on.concat(cid);
+  mask.sel[gid] = on; maskRender();
+}
+function maskAdd() {
+  const r = maskResult(), it = mask.it, id = !r.label && !r.extra ? it.id : makeVariant(it, r.label, r.extra);
+  $('#mask-dlg').close(); mask = null; cartAdd(id, 1); buzz();
+}
+// Maske einrichten (Produkt-Editor)
+let cfgDraft = { groups: [], note: false }, cfgWork = null;
+const cfgClean = groups => groups.map(g => ({ id: g.id || uid('g'), name: String(g.name || '').trim(), kind: g.kind === 'single' ? 'single' : 'multi', choices: g.choices.map(c => ({ id: c.id || uid('c'), name: String(c.name || '').trim(), on: !!c.on, ...(c.price > 0 ? { price: c.price } : {}) })).filter(c => c.name) })).filter(g => g.name && g.choices.length).map(g => { if (g.kind === 'single') { let seen = false; g.choices.forEach(c => { if (c.on && !seen) seen = true; else c.on = false; }); if (!seen) g.choices[0].on = true; } return g; });
+function cfgRender() {
+  const w = cfgWork;
+  $('#cfg-body').innerHTML = w.groups.map((g, gi) => `<div class="cfg-g"><div class="cfg-gh"><input data-gname="${gi}" value="${esc(g.name)}" placeholder="Gruppe, z. B. Zutaten" aria-label="Name der Gruppe"><select data-gkind="${gi}" aria-label="Art"><option value="multi"${g.kind !== 'single' ? ' selected' : ''}>An/aus</option><option value="single"${g.kind === 'single' ? ' selected' : ''}>Eine Wahl</option></select><button type="button" class="btn sm destructive" data-gdelc="${gi}">Löschen</button></div>
+    ${g.choices.map((c, ci) => `<div class="cfg-c"><label class="cfg-on"><input type="checkbox" data-con="${gi}|${ci}"${c.on ? ' checked' : ''}><span>${g.kind === 'single' ? 'Vorgabe' : 'Standard'}</span></label><input data-cname="${gi}|${ci}" value="${esc(c.name)}" placeholder="Name, z. B. Salat" aria-label="Name"><input data-cprice="${gi}|${ci}" inputmode="decimal" value="${c.price ? (c.price / 100).toFixed(2).replace('.', ',') : ''}" placeholder="+ €" aria-label="Aufpreis"><button type="button" class="btn sm" data-cdel="${gi}|${ci}" aria-label="Auswahl entfernen">×</button></div>`).join('')}
+    <button type="button" class="btn sm" data-cadd="${gi}">+ Auswahl</button></div>`).join('') || '<p class="muted">Noch keine Auswahl. Eine Gruppe hinzufügen (zum Beispiel „Zutaten“) oder die Vorlage nehmen.</p>';
+  $('#cfg-note').checked = !!w.note;
+}
+function cfgOpen() { cfgWork = JSON.parse(JSON.stringify(cfgDraft)); cfgRender(); $('#cfg-dlg').showModal(); }
+const cfgIdx = v => String(v).split('|').map(Number);
+document.addEventListener('input', e => {
+  const t = e.target; if (!cfgWork || !$('#cfg-dlg').open) { if (t.id === 'mask-note' && mask) maskRender(); return; }
+  if (t.dataset.gname !== undefined) cfgWork.groups[+t.dataset.gname].name = t.value;
+  else if (t.dataset.cname !== undefined) { const [g, c] = cfgIdx(t.dataset.cname); cfgWork.groups[g].choices[c].name = t.value; }
+  else if (t.dataset.cprice !== undefined) { const [g, c] = cfgIdx(t.dataset.cprice); const v = parse(t.value.trim()); cfgWork.groups[g].choices[c].price = v > 0 ? v : 0; }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!cfgWork || !$('#cfg-dlg').open) return;
+  if (t.dataset.gkind !== undefined) { cfgWork.groups[+t.dataset.gkind].kind = t.value; cfgRender(); }
+  else if (t.dataset.con !== undefined) { const [g, c] = cfgIdx(t.dataset.con), G = cfgWork.groups[g]; if (G.kind === 'single') G.choices.forEach((x, i) => { x.on = i === c; }); else G.choices[c].on = t.checked; cfgRender(); }
+  else if (t.id === 'cfg-note') cfgWork.note = t.checked;
+});
+function applyMask(it) { if (cfgDraft.groups.length) it.cfg = cfgDraft.groups; else delete it.cfg; if (cfgDraft.note) it.note = true; else delete it.note; }
+const CFG_TPL = () => ({ groups: [{ id: uid('g'), name: 'Zutaten', kind: 'multi', choices: ['Salat', 'Tomate', 'Röstzwiebeln', 'Soße'].map(n => ({ id: uid('c'), name: n, on: true })) }, { id: uid('g'), name: 'Extras', kind: 'multi', choices: [{ id: uid('c'), name: 'Extra Käse', on: false, price: 50 }] }], note: true });
+
 // --- Schnelles Tippen: Artikel landet schon beim Aufsetzen des Fingers auf dem Bon
 function addTile(t) {
   cartAdd(t.dataset.add, 1); buzz();
@@ -380,7 +453,7 @@ let pending = null;
 document.addEventListener('pointerdown', () => Sound.unlock(), { passive: true });   // Töne brauchen eine Berührung, bevor sie spielen dürfen
 document.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
-  const t = e.target.closest('[data-add]'); if (!t) return;
+  const t = e.target.closest('[data-add]'); if (!t || hasMask(ALL[t.dataset.add])) return;   // konfigurierbare Produkte öffnen beim Antippen die Maske (Klick)
   if (!scrollable()) addTile(t); else pending = { t, x: e.clientX, y: e.clientY, id: e.pointerId };
 });
 document.addEventListener('pointerup', e => {
@@ -651,14 +724,14 @@ function renderAdmin() {
 }
 
 // --- Datensicherung (Datei zum Wiederherstellen)
-const BACKUP_KEYS = ['design', 'catalog', 'sales', 'seq', 'vat', 'tip', 'cash', 'moves', 'counts', 'receipt', 'paypal', 'ppMode', 'exp', 'orderOff', 'times', 'closings'];
+const BACKUP_KEYS = ['design', 'catalog', 'sales', 'seq', 'vat', 'tip', 'cash', 'moves', 'counts', 'receipt', 'paypal', 'ppMode', 'exp', 'orderOff', 'times', 'closings', 'variants'];
 async function deliver(file, title) {
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return true; } }
   catch (err) { if (err.name === 'AbortError') return false; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); return true;
 }
-const backupPayload = () => { const data = {}; BACKUP_KEYS.forEach(k => { data[k] = state[k]; }); return { app: 'kasse', version: VERSION, savedAt: Date.now(), data, orders: readOrders(), audit: auditLog }; };
+const backupPayload = () => { const data = {}; BACKUP_KEYS.forEach(k => { data[k] = state[k]; }); return { app: 'kasse', version: VERSION, savedAt: Date.now(), device: (state.auto && state.auto.device) || '', data, orders: readOrders(), audit: auditLog }; };
 function applyBackup(b, label) {
   BACKUP_KEYS.forEach(k => { if (b.data[k] !== undefined) state[k] = b.data[k]; });
   if (!Array.isArray(state.closings)) state.closings = [];
@@ -747,6 +820,7 @@ const commit = () => { setCatalog(STANDS); save(); build(); };
 let editItemId = null, editGroupId = null;
 function openItem(id, gid) {
   editItemId = id; editGroupId = gid;
+  { const m = id ? ALL[id] : null; cfgDraft = { groups: JSON.parse(JSON.stringify((m && m.cfg) || [])), note: !!(m && m.note) }; $('#i-mask').textContent = cfgDraft.groups.length || cfgDraft.note ? `Optionen und Notiz … (${cfgDraft.groups.length} ${cfgDraft.groups.length === 1 ? 'Gruppe' : 'Gruppen'}${cfgDraft.note ? ', Notiz' : ''})` : 'Optionen und Notiz einrichten …'; }
   const it = id ? ALL[id] : { name: '', sub: '', price: 0, vat: 7 };
   $('#i-vat').value = String(it.vat);
   const pf = ALL['g-pfand'] && id !== 'g-pfand' && id !== 'g-pfand-rueck';
@@ -778,9 +852,10 @@ $('#item-form').addEventListener('submit', e => {
     Object.assign(it, { name, price: editItemId === 'g-pfand-rueck' ? -Math.abs(price) : price, vat }); if (sub) it.sub = sub; else delete it.sub;
     if (auto) it.autoAdd = auto; else delete it.autoAdd;
     if (qd) it.qd = qd; else delete it.qd;
+    applyMask(it);
     if (editItemId === 'g-pfand') STANDS.forEach(s => s.groups.forEach(g => g.items.forEach(i => { if (i.id === 'g-pfand-rueck') i.price = -price; }))); // Rückgabe = Pfand
     if (from !== target) { from.items.splice(from.items.indexOf(it), 1); target.items.push(it); }
-  } else { audit('sortiment', `Produkt „${name}“ angelegt: ${euro(price)}, MwSt ${vat} %`); const n = { id: uid('i'), name, price, vat }; if (sub) n.sub = sub; if (auto) n.autoAdd = auto; if (qd) n.qd = qd; target.items.push(n); }
+  } else { audit('sortiment', `Produkt „${name}“ angelegt: ${euro(price)}, MwSt ${vat} %`); const n = { id: uid('i'), name, price, vat }; if (sub) n.sub = sub; if (auto) n.autoAdd = auto; if (qd) n.qd = qd; applyMask(n); target.items.push(n); }
   $('#item-dlg').close(); commit();
 });
 $('#i-cancel').addEventListener('click', () => $('#item-dlg').close());
@@ -875,6 +950,17 @@ document.addEventListener('click', async e => {
   if (t.id === 'rep-print') { reportPrint(); return; }
   if (D.rep) { reportPdf(D.rep); return; }
   if (D.ren) { const s = state.sales.find(z => z.n === +D.ren); if (s && s.on) { const x = readOrders().orders.find(y => s.oid ? y.id === s.oid : y.no === s.on && y.n === s.n); numOpen({ id: x ? ordId(x) : null, no: s.on, n: s.n }); } return; }
+  if (D.mchip) { if (mask) maskChip(D.mchip); return; }
+  if (t.id === 'mask-ok') { if (mask) maskAdd(); return; }
+  if (t.id === 'mask-cancel') { mask = null; $('#mask-dlg').close(); return; }
+  if (t.id === 'i-mask') { cfgOpen(); return; }
+  if (t.id === 'cfg-cancel') { cfgWork = null; $('#cfg-dlg').close(); return; }
+  if (t.id === 'cfg-ok') { cfgDraft = { groups: cfgClean(cfgWork.groups), note: !!cfgWork.note }; cfgWork = null; $('#cfg-dlg').close(); $('#i-mask').textContent = cfgDraft.groups.length || cfgDraft.note ? `Optionen und Notiz … (${cfgDraft.groups.length} ${cfgDraft.groups.length === 1 ? 'Gruppe' : 'Gruppen'}${cfgDraft.note ? ', Notiz' : ''})` : 'Optionen und Notiz einrichten …'; return; }
+  if (t.id === 'cfg-addg') { cfgWork.groups.push({ id: uid('g'), name: '', kind: 'multi', choices: [{ id: uid('c'), name: '', on: true }] }); cfgRender(); return; }
+  if (t.id === 'cfg-tpl') { const tpl = CFG_TPL(); cfgWork.groups = cfgWork.groups.concat(tpl.groups); cfgWork.note = true; cfgRender(); return; }
+  if (D.cadd !== undefined) { cfgWork.groups[+D.cadd].choices.push({ id: uid('c'), name: '', on: cfgWork.groups[+D.cadd].kind !== 'single' }); cfgRender(); return; }
+  if (D.cdel !== undefined) { const [g, c] = cfgIdx(D.cdel); cfgWork.groups[g].choices.splice(c, 1); cfgRender(); return; }
+  if (D.gdelc !== undefined) { cfgWork.groups.splice(+D.gdelc, 1); cfgRender(); return; }
   if (D.discq) {   // Schnelltasten im Rabatt-Fenster: ein Tipp, fertig
     const a = adjOf(), q = D.discq;
     if (q === 'none') delete a[discId]; else if (q === 'free') a[discId] = { t: 'free' }; else a[discId] = { t: 'pct', v: +q.slice(4) };
@@ -895,13 +981,17 @@ document.addEventListener('click', async e => {
   if (t.id === 'tax-vd') { taxExport('vd'); return; }
   if (t.id === 'auto-pick') { autoPick(); return; }
   if (t.id === 'auto-stop') { fsHandle = null; fsState = ''; idbDel('meta', 'fs').catch(() => {}); audit('daten', 'Speicherdatei beendet'); renderAuto(); renderBanner(); return; }
-  if (t.id === 'auto-persist') { try { const ok = await navigator.storage.persist(); infoToast(ok ? 'Dauerhafter Speicher erlaubt' : 'Der Browser hat den dauerhaften Speicher nicht zugesagt'); } catch (e) {} renderAuto(); return; }
+  if (t.id === 'auto-persist') { await requestPersist(true); return; }
+  if (t.id === 'auto-install') { if (installEvt) { try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; renderAuto(); } return; }
+  if (t.id === 'auto-hooksend') { hookJson = null; hookKick(true); return; }
+  if (t.id === 'ban-hook') { hookKick(true); return; }
+  if (t.id === 'ban-recover-later') { recoverInfo = null; renderBanner(); return; }
   if (t.id === 'ban-allow') { try { if (await fsHandle.requestPermission({ mode: 'readwrite' }) === 'granted') { fsState = 'ok'; autoLast = { sig: '', t: 0 }; autoSnapshot(true); } } catch (e) {} renderBanner(); renderAuto(); return; }
   if (t.id === 'ban-save') { await backupSave(); renderBanner(); return; }
   if (t.id === 'ban-later') { snoozeUntil = Date.now() + 15 * 60000; renderBanner(); return; }
   if (D.snap) {
     const s = await idbGet('snap', +D.snap); if (!s) return; const b = JSON.parse(s.json);
-    if (await ask('Diesen Stand wiederherstellen?', `Stand vom ${fmtTS(s.t)} mit ${s.n} Buchungen. Der jetzige Stand (${state.sales.length} Buchungen) wird vorher intern gesichert und dann ersetzt.`, 'Wiederherstellen')) { await autoSnapshot(true); applyBackup(b, `Interner Stand vom ${fmtTS(s.t)} wiederhergestellt (${s.n} Buchungen)`); renderAuto(); }
+    if (await ask('Diesen Stand wiederherstellen?', `Stand vom ${fmtTS(s.t)} mit ${s.n} Buchungen. Der jetzige Stand (${state.sales.length} Buchungen) wird vorher intern gesichert und dann ersetzt.`, 'Wiederherstellen')) { recoverInfo = null; await autoSnapshot(true); applyBackup(b, `Interner Stand vom ${fmtTS(s.t)} wiederhergestellt (${s.n} Buchungen)`); renderAuto(); renderBanner(); }
     return;
   }
   if (t.id === 'merge-add') { document.querySelector('#merge-file').click(); return; }
@@ -943,8 +1033,8 @@ document.addEventListener('click', async e => {
     if (await ask('Sortiment zurücksetzen?', 'Alle eigenen Seiten, Kategorien und Produkte werden durch das ursprüngliche Sortiment ersetzt. Bereits verbuchte Verkäufe bleiben erhalten.', 'Zurücksetzen')) { state.cart = {}; setCatalog(clone(DEFAULT_STANDS)); save(); build(); renderAdmin(); }
     return;
   }
-  if (t.dataset.add) { if (e.detail === 0) cartAdd(t.dataset.add, 1); } // nur Tastatur; Touch läuft über pointerdown
-  else if (t.dataset.sub) { cartAdd(t.dataset.sub, -1); }
+  if (t.dataset.add) { if (hasMask(ALL[t.dataset.add])) maskOpen(t.dataset.add); else if (e.detail === 0) cartAdd(t.dataset.add, 1); } // nur Tastatur; Touch läuft über pointerdown
+  else if (t.dataset.sub) { cartAdd(resolveSub(t.dataset.sub), -1); }
   else if (t.dataset.stand) { if (state.lock && !editing) return; state.stand = t.dataset.stand; save(); history.replaceState(null, '', '#' + state.stand); build(); }
   else if (t.id === 'pay') openPay();
   else if (t.id === 'clear') { state.cart[state.stand] = {}; delete state.adj[state.stand]; save(); update(); }
@@ -977,7 +1067,7 @@ document.addEventListener('click', async e => {
     const lastT = state.sales.length ? Math.max(...state.sales.map(x => x.t)) : 0;
     if (lastT > (state.lastBackup || 0) && !await ask('Erst sichern?', 'Seit der letzten Sicherung gibt es neue Buchungen. Steuerlich dürfen Aufzeichnungen nicht einfach gelöscht werden: bitte zuerst „Sicherung speichern“ und den Tagesabschluss festschreiben.', 'Trotzdem weiter')) return;
     if (await ask('Alle Buchungen löschen?', `${state.sales.length} Buchungen werden von diesem Gerät gelöscht. Sie werden vorher intern gesichert und lassen sich wiederherstellen. Tipp: erst „Zahlen speichern“.`, 'Löschen')) {
-      await autoSnapshot(true); audit('daten', `Alle Buchungen gelöscht (${state.sales.length})`);
+      await autoSnapshot(true); audit('daten', `Alle Buchungen gelöscht (${state.sales.length})`); state.auto.baseline = Date.now();
       state.backup = { sales: state.sales, seq: state.seq }; state.sales = []; state.seq = 0; save(); renderAdmin();
     }
   }
@@ -1054,9 +1144,12 @@ function buildClosing(day) {   // day = Tag (JJJJ-MM-TT) oder null für alles au
   sales.forEach(s => Object.entries(s.lines).forEach(([id, n]) => {
     const pr = s.info && s.info[id] ? s.info[id].price : ALL[id] ? ALL[id].price : 0, amt = n * pr;
     if (id.startsWith('disc:')) r.disc += amt; else if (id.startsWith('g-pfand')) r.pfand += amt;
-    else { const k = s.sl + '\u0001' + itemName(s, id); const e = P[k] = P[k] || [s.sl, itemName(s, id), 0, 0]; e[2] += n; e[3] += amt; r.items += n; }
+    else {   // Varianten (Masken) zählen beim Grundprodukt, mit Aufstellung darunter
+      const inf = s.info && s.info[id], nm = inf && inf.bn ? inf.bn : itemName(s, id), k = s.sl + '\u0001' + nm; const e = P[k] = P[k] || [s.sl, nm, 0, 0, {}]; e[2] += n; e[3] += amt; r.items += n;
+      if (inf && inf.bn) { const lab = itemName(s, id).slice(nm.length).replace(/^ – /, ''); e[4][lab] = (e[4][lab] || 0) + n; }
+    }
   }));
-  r.products = Object.values(P).sort((a, b) => a[0].localeCompare(b[0], 'de') || b[3] - a[3]);
+  r.products = Object.values(P).map(p => [p[0], p[1], p[2], p[3], Object.entries(p[4])]).sort((a, b) => a[0].localeCompare(b[0], 'de') || b[3] - a[3]);
   const mv = state.moves.filter(m => !m.void && inDay(m.t)); r.ein = mv.filter(m => m.amt > 0).reduce((a, m) => a + m.amt, 0); r.ent = -mv.filter(m => m.amt < 0).reduce((a, m) => a + m.amt, 0);
   const ex = state.exp.filter(x => !x.void && inDay(x.t)); r.exp = ex.reduce((a, x) => a + x.amt, 0); r.expRows = ex.map(x => [x.note, x.amt, x.stand ? labelOf(x.stand) : '']);
   const cn = state.counts.filter(c => inDay(c.t)).pop(); r.count = cn ? { t: cn.t, soll: cn.soll, ist: cn.ist, diff: cn.diff } : null;
@@ -1071,7 +1164,7 @@ function closeRender() {
     ${sr('Bons', r.bons ? `Nr. ${r.from} bis ${r.to}` : '', String(r.bons))}${r.storno.n ? sr('davon storniert', '', `${r.storno.n} (${euro(r.storno.sum)})`) : ''}
     ${sr('Umsatz', 'ohne Storno', euro(r.rev), 'total')}${sr('davon Bar', '', euro(r.bar))}${sr('davon PayPal', '', euro(r.paypal))}${r.tip ? sr('Spenden', 'nicht im Umsatz', euro(r.tip)) : ''}${r.exp ? sr('Ausgaben', '', euro(-r.exp)) : ''}
     <div class="stat-h">Verkaufte Produkte (${r.items})</div>
-    ${stands.map(st => `<div class="close-st">${esc(st)}</div>` + r.products.filter(p => p[0] === st).map(p => sr(`${p[2]} × ${p[1]}`, '', euro(p[3]))).join('')).join('') || '<small class="muted">An diesem Tag wurde nichts verkauft.</small>'}
+    ${stands.map(st => `<div class="close-st">${esc(st)}</div>` + r.products.filter(p => p[0] === st).map(p => sr(`${p[2]} × ${p[1]}`, '', euro(p[3])) + (p[4] || []).map(v => `<div class="close-var">davon ${v[1]} × ${esc(v[0] || 'Standard')}</div>`).join('')).join('')).join('') || '<small class="muted">An diesem Tag wurde nichts verkauft.</small>'}
     ${r.disc ? sr('Rabatte und Gratis', '', euro(r.disc)) : ''}${r.pfand ? sr('Pfand (Ausgabe minus Rückgabe)', '', euro(r.pfand)) : ''}
     ${r.products.length ? sr('Summe = Umsatz', '', euro(r.rev), 'total') : ''}
     ${r.count ? sr('Kassensturz', `Soll ${euro(r.count.soll)} · gezählt ${euro(r.count.ist)}`, r.count.diff === 0 ? 'stimmt' : euro(r.count.diff)) : '<small class="muted">Für diesen Tag wurde noch kein Kassensturz erfasst.</small>'}
@@ -1143,7 +1236,7 @@ const idbDel = async (st, k) => { const db = await idb(); return idbReq(db.trans
 const autoSig = () => [state.sales.length, state.sales.filter(s => s.void).length, state.exp.length, state.moves.length, state.counts.length, state.closings.length, auditLog.length].join(':');
 let autoLast = { sig: '', t: 0 }, fsHandle = null, fsState = '', snoozeUntil = 0;
 const fsSupported = typeof window.showSaveFilePicker === 'function';
-function autoSchedule() { clearTimeout(autoT); autoT = setTimeout(() => autoSnapshot(false), 15000); }
+function autoSchedule(ms) { const wait = ms || 15000, due = Date.now() + wait; if (autoT && autoDue <= due) return; clearTimeout(autoT); autoDue = due; autoT = setTimeout(() => { autoT = 0; autoSnapshot(false); }, wait); }
 async function fsWrite(json) {
   if (!fsHandle) return;
   try {
@@ -1152,12 +1245,15 @@ async function fsWrite(json) {
   } catch (e) { fsState = 'err'; renderBanner(); }
 }
 async function autoSnapshot(force) {
+  if (recoverInfo) return;   // ein besserer Stand wartet auf die Wiederherstellung: ihn nicht durch den leeren/unlesbaren Stand überdecken
+  if (!(state.sales.length || state.exp.length || state.counts.length || state.closings.length)) return;   // einen leeren Stand nie als „Stand“ ablegen
   const sig = autoSig(); if (sig === autoLast.sig) return;   // nichts Neues
-  if (!force && Date.now() - autoLast.t < 45000) { autoSchedule(); return; }
+  if (!force && Date.now() - autoLast.t < 8000) { autoSchedule(8000); return; }
   try {
     const json = JSON.stringify(backupPayload()), t = Date.now(); await idbPut('snap', { t, n: state.sales.length, json });
-    const all = (await idbAll('snap')).sort((a, b) => b.t - a.t); for (const o of all.slice(20)) await idbDel('snap', o.t);
-    autoLast = { sig, t }; await fsWrite(json);
+    const all = (await idbAll('snap')).sort((a, b) => b.t - a.t), seen = new Set();   // die letzten 25 behalten, ältere nur je ein Stand pro 10 Minuten (höchstens 15)
+    for (const o of all.slice(25)) { const k = Math.floor(o.t / 600000); if (seen.size < 15 && !seen.has(k)) seen.add(k); else await idbDel('snap', o.t); }
+    autoLast = { sig, t }; hookQueue(json); await fsWrite(json);
   } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoSnapshot(true); });
@@ -1165,6 +1261,12 @@ window.addEventListener('pagehide', () => { autoSnapshot(true); });
 async function fsInit() { if (!fsSupported) return; try { fsHandle = (await idbGet('meta', 'fs')) || null; if (fsHandle) { fsState = await fsHandle.queryPermission({ mode: 'readwrite' }) === 'granted' ? 'ok' : 'perm'; renderBanner(); } } catch (e) {} }
 function renderBanner() {
   const b = $('#save-banner'); if (!b) return; const lb = state.lastBackup || 0, unsaved = state.sales.filter(s => s.t > lb), mins = state.auto.remind || 0;
+  if (recoverInfo) {
+    b.innerHTML = (recoverInfo.bad ? 'Die gespeicherten Daten konnten nicht gelesen werden.' : `Es gibt einen neueren gespeicherten Stand: ${recoverInfo.n} Buchungen (jetzt ${state.sales.length}).`) + (recoverInfo.t ? ` <button class="btn sm primary" data-snap="${recoverInfo.t}">Wiederherstellen</button>` : ' Bitte eine Sicherungsdatei wiederherstellen.') + '<button class="btn sm" id="ban-recover-later">Nicht jetzt</button>'; b.hidden = false; return;
+  }
+  if ((state.auto.hook || '').trim() && (hookState === 'err' || hookState === 'offline') && Date.now() - (state.auto.hookT || 0) > 300000) {
+    b.innerHTML = `Online-Sicherung ${hookState === 'offline' ? 'wartet auf Netz' : 'nicht erreichbar'}. <button class="btn sm primary" id="ban-hook">Erneut senden</button>`; b.hidden = false; return;
+  }
   if (fsHandle && fsState === 'perm') { b.innerHTML = 'Automatisches Speichern ist pausiert. <button class="btn sm primary" id="ban-allow">Erlauben</button>'; b.hidden = false; return; }
   if (!fsHandle && mins && unsaved.length && Date.now() > snoozeUntil && Date.now() - Math.min(...unsaved.map(s => s.t)) > mins * 60000) {
     b.innerHTML = `${unsaved.length} ${unsaved.length === 1 ? 'Buchung ist' : 'Buchungen sind'} noch nicht gesichert. <button class="btn sm primary" id="ban-save">Jetzt sichern</button><button class="btn sm" id="ban-later">Später</button>`; b.hidden = false; return;
@@ -1172,18 +1274,67 @@ function renderBanner() {
   b.hidden = true;
 }
 setInterval(renderBanner, 60000);
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+let installEvt = null, persistMsg = '', recoverInfo = null, hookJson = null, hookT = 0, hookTimer = 0, hookState = '', hookErr = '';
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderAuto(); });
+window.addEventListener('appinstalled', () => { installEvt = null; requestPersist(false); });
+function persistHelp() {
+  if (isIOS && !isStandalone()) return 'Safari auf dem iPad entscheidet selbst und sagt Webseiten im Browser meist nein. Am sichersten: in Safari Teilen → „Zum Home-Bildschirm“ und die Kasse von dort öffnen; Apps vom Home-Bildschirm werden von iPadOS nicht von selbst aufgeräumt. Eine gewählte Speicherdatei ändert daran nichts.';
+  if (isIOS) return 'Diese Kasse läuft schon als App vom Home-Bildschirm; der Browser bietet die Anfrage hier nicht an.';
+  return 'Der Browser entscheidet selbst, die Kasse kann das nicht erzwingen. Chrome und Edge sagen nur Ja, wenn die Kasse als App installiert ist (Adressleiste: „Installieren“) oder ein Lesezeichen hat und regelmäßig benutzt wird. Eine gewählte Speicherdatei ändert daran nichts: sie ist ein eigener, zusätzlicher Schutz und funktioniert auch ohne „dauerhaften Speicher“.';
+}
+async function requestPersist(manual) {
+  let ok = null; try { ok = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : null; } catch (e) {}
+  if (manual) { persistMsg = ok ? '' : persistHelp(); infoToast(ok ? 'Dauerhafter Speicher erlaubt' : 'Der Browser hat den dauerhaften Speicher nicht zugesagt'); }
+  renderAuto(); return ok;
+}
+// Online-Sicherung: der aktuelle Stand geht nach jeder Änderung an eine Adresse, die Sie selbst festlegen (zum Beispiel ein Google-Apps-Script in Ihrem Drive)
+function hookQueue(json, now) { if (!(state.auto.hook || '').trim()) return; hookJson = json; hookKick(now); }
+function hookKick(now) { clearTimeout(hookTimer); hookTimer = setTimeout(hookSend, now ? 0 : Math.max(2000, 15000 - (Date.now() - hookT))); }
+async function hookSend() {
+  const u = (state.auto.hook || '').trim(); if (!u) return;
+  if (!hookJson) { try { hookJson = JSON.stringify(backupPayload()); } catch (e) { return; } }
+  if (navigator.onLine === false) { hookState = 'offline'; renderBanner(); renderAuto(); return; }
+  const json = hookJson, body = '{"key":' + JSON.stringify(state.auto.hookKey || '') + ',"device":' + JSON.stringify(state.auto.device || '') + ',"backup":' + json + '}', head = { 'Content-Type': 'text/plain;charset=utf-8' };
+  try {
+    let confirmed = false;
+    try { const r = await fetch(u, { method: 'POST', headers: head, body, redirect: 'follow' }); const j = await r.json().catch(() => null); if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || 'HTTP ' + r.status); confirmed = true; }
+    catch (e) { if (!(e instanceof TypeError)) throw e; await fetch(u, { method: 'POST', mode: 'no-cors', headers: head, body }); }   // Antwort nicht lesbar (Browser-Regel): gesendet, aber ohne Bestätigung
+    hookState = confirmed ? 'ok' : 'sent'; hookErr = ''; hookT = Date.now(); state.auto.hookT = hookT; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} if (hookJson === json) hookJson = null;
+  } catch (e) { hookState = 'err'; hookErr = String(e.message || e).slice(0, 120); clearTimeout(hookTimer); hookTimer = setTimeout(hookSend, 60000); }
+  renderBanner(); renderAuto();
+}
+window.addEventListener('online', () => { if ((state.auto.hook || '').trim()) hookKick(true); });
+async function recoverCheck() {   // nach Absturz oder gelöschten Daten: neueren internen Stand anbieten
+  try {
+    const s = (await idbAll('snap')).filter(x => x.t > (state.auto.baseline || 0)).sort((a, b) => b.t - a.t)[0];   // Stände vor einem bewussten Löschen zählen nicht
+    if (loadFailed) recoverInfo = { t: s ? s.t : 0, n: s ? s.n : 0, bad: true };
+    else if (s && s.n > state.sales.length) recoverInfo = { t: s.t, n: s.n, bad: false };
+    renderBanner();
+  } catch (e) { if (loadFailed) { recoverInfo = { t: 0, n: 0, bad: true }; renderBanner(); } }
+}
 async function renderAuto() {
   const el = $('#auto-card'); if (!el) return; let snaps = []; try { snaps = (await idbAll('snap')).sort((a, b) => b.t - a.t); } catch (e) {}
-  let persisted = null; try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) {}
+  let persisted = null, est = null; try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) {}
+  const hookOn = !!(state.auto.hook || '').trim(), when = t => t ? ' · zuletzt ' + fmtTS(t) : '';
+  const hookTxt = !hookOn ? 'aus' : hookState === 'ok' ? 'bestätigt' + when(state.auto.hookT) : hookState === 'sent' ? 'gesendet (ohne Bestätigung)' + when(state.auto.hookT) : hookState === 'offline' ? 'offline: wird gesendet, sobald Netz da ist' : hookState === 'err' ? 'Fehler: ' + hookErr : 'wartet auf die nächste Änderung' + when(state.auto.hookT);
   el.innerHTML = `<h3>Automatisches Speichern</h3>
+    <small class="muted">Jede Buchung steht sofort im Speicher des Geräts: ein Absturz oder Neustart des Tablets verliert nichts. Zusätzlich legt die Kasse nach jeder Änderung einen eigenen Stand ab und bietet ihn nach einem Absturz oder gelöschten Daten zur Wiederherstellung an. Gegen Verlust oder Defekt des Tablets helfen nur Kopien außerhalb des Geräts (Speicherdatei, Online-Sicherung, Sicherungsdatei).</small>
     <div class="sum-row"><span>Interne Stände</span><span>${snaps.length ? `${snaps.length} gespeichert, letzter ${fmtTS(snaps[0].t)}` : 'noch keiner (entsteht nach einer Änderung)'}</span><b></b></div>
-    <small class="muted">Die Kasse legt nach jeder Änderung selbst einen Stand im Browser ab (die letzten 20). Damit lässt sich ein früherer Zustand zurückholen.</small>
     ${snaps.slice(0, 6).map(s => `<div class="mv"><span>${fmtTS(s.t)} · ${s.n} Buchungen</span><b></b><button class="btn sm" data-snap="${s.t}">Wiederherstellen</button></div>`).join('')}
-    <div class="sum-row"><span>Dauerhafter Speicher</span><span>${persisted === null ? 'vom Browser nicht angeboten' : persisted ? 'erlaubt: der Browser löscht die Daten nicht von selbst' : 'nicht zugesagt: der Browser kann Daten bei Platzmangel löschen'}</span><b>${persisted === false ? '<button class="btn sm primary" id="auto-persist">Erlauben</button>' : ''}</b></div>
+    <div class="sum-row"><span>Dauerhafter Speicher</span><span>${persisted === null ? 'vom Browser nicht angeboten' : persisted ? 'erlaubt: der Browser löscht die Daten nicht von selbst' : 'nicht zugesagt: der Browser kann Daten bei Platzmangel löschen'}${est && est.usage != null ? ` · belegt ${(est.usage / 1048576).toFixed(1)} MB` : ''}</span><b>${persisted === false ? '<button class="btn sm primary" id="auto-persist">Erlauben</button>' : ''}${installEvt ? '<button class="btn sm" id="auto-install">App installieren</button>' : ''}</b></div>
+    ${persistMsg ? `<small class="muted">${esc(persistMsg)}</small>` : ''}
     ${fsSupported ? `<div class="sum-row"><span>Speicherdatei</span><span>${fsHandle ? `${esc(fsHandle.name || 'Datei')} · ${fsState === 'ok' ? 'aktiv' : fsState === 'perm' ? 'Zugriff erlauben' : fsState === 'err' ? 'Fehler beim Schreiben' : '…'}${state.auto.fileT ? ' · zuletzt ' + fmtTS(state.auto.fileT) : ''}` : 'nicht festgelegt'}</span><b></b></div>
       <div class="actions-card" style="padding:0;margin-top:8px"><button class="btn primary" id="auto-pick">${fsHandle ? 'Andere Datei wählen …' : 'Speicherdatei wählen …'}</button>${fsHandle ? '<button class="btn" id="auto-stop">Beenden</button>' : ''}</div>
-      <small class="muted">Nach einmaliger Erlaubnis schreibt die Kasse bei jeder Änderung den aktuellen Stand in diese Datei (zum Beispiel in einen Cloud-Ordner).</small>`
-    : `<small class="muted">Dieser Browser (zum Beispiel Safari auf dem iPad) erlaubt Webseiten nicht, selbst Dateien zu speichern. Stattdessen erinnert die Kasse ans Sichern: ein Tipp, dann „In Dateien sichern“.</small>`}
+      <small class="muted">Nach einmaliger Erlaubnis schreibt die Kasse bei jeder Änderung den aktuellen Stand in diese Datei (zum Beispiel in einen Cloud-Ordner). Das ist unabhängig vom „dauerhaften Speicher“.</small>`
+    : `<small class="muted">Dieser Browser (zum Beispiel Safari auf dem iPad) erlaubt Webseiten nicht, selbst Dateien zu speichern. Dafür gibt es die Online-Sicherung unten oder die Erinnerung zum Sichern.</small>`}
+    <div class="stat-h">Online-Sicherung (automatisch, auch auf dem iPad)</div>
+    <small class="muted">Nach jeder Änderung sendet die Kasse den kompletten Stand an eine Adresse, die Sie festlegen (Anleitung: docs/ONLINE-SICHERUNG.md, zum Beispiel ein Google-Apps-Script, das die Datei in Ihrem Drive ablegt). Dafür braucht das Tablet Internet; ohne Netz wird nachgeholt. Die Daten gehen nur an diese Adresse.</small>
+    <label class="field-row"><span><b>Name dieses Geräts</b><small>Zum Beispiel „Kasse 1“, für die Dateinamen.</small></span><input id="auto-device" class="auto-in" autocomplete="off" value="${esc(state.auto.device || '')}"></label>
+    <label class="field-row"><span><b>Adresse (URL)</b></span><input id="auto-hook" class="auto-in" type="url" autocomplete="off" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(state.auto.hook || '')}"></label>
+    <label class="field-row"><span><b>Schlüssel</b><small>Muss mit dem Schlüssel im Script übereinstimmen.</small></span><input id="auto-hookkey" class="auto-in" autocomplete="off" value="${esc(state.auto.hookKey || '')}"></label>
+    <div class="sum-row"><span>Online-Sicherung</span><span>${esc(hookTxt)}</span><b>${hookOn ? '<button class="btn sm primary" id="auto-hooksend">Jetzt senden</button>' : ''}</b></div>
     ${fsSupported && fsHandle ? '' : `<label class="field-row"><span><b>Erinnerung zum Sichern</b><small>Wenn Buchungen so lange nicht gesichert sind.</small></span><select id="auto-remind"><option value="0">Aus</option><option value="15">Nach 15 Minuten</option><option value="30">Nach 30 Minuten</option><option value="60">Nach 60 Minuten</option></select></label>`}`;
   const sel = $('#auto-remind'); if (sel) sel.value = String(state.auto.remind || 0);
 }
@@ -1194,7 +1345,9 @@ async function autoPick() {
     audit('daten', 'Speicherdatei festgelegt: ' + (h.name || '')); autoLast = { sig: '', t: 0 }; await autoSnapshot(true); renderAuto(); renderBanner();
   } catch (e) {}
 }
-document.addEventListener('change', e => { if (e.target.id === 'auto-remind') { state.auto.remind = +e.target.value; save(); renderBanner(); } if (e.target.id === 'close-day') { closeDay = e.target.value; closeRender(); } });
+document.addEventListener('change', e => {
+  const id = e.target.id; if (id === 'auto-device' || id === 'auto-hook' || id === 'auto-hookkey') { state.auto[id === 'auto-device' ? 'device' : id === 'auto-hook' ? 'hook' : 'hookKey'] = e.target.value.trim(); save(); if (id !== 'auto-device') { hookJson = null; hookState = ''; if ((state.auto.hook || '').trim()) hookKick(true); } renderAuto(); }
+  if (e.target.id === 'auto-remind') { state.auto.remind = +e.target.value; save(); renderBanner(); } if (e.target.id === 'close-day') { closeDay = e.target.value; closeRender(); } });
 
 // --- Gesamtauswertung: CSV-Dateien mehrerer Kassen laden und zusammenführen
 function renderMerge() {
@@ -1308,7 +1461,7 @@ function reportLines(c) {
   standIds().forEach(id => { const k = valid.filter(x => x.stand === id).length; lr(`${labelOf(id)}: ${k} ${k === 1 ? 'Buchung' : 'Buchungen'}, ${cnt[id] || 0} Artikel`, money(rev[id] || 0)); });
   lr('Gesamt', money(Object.values(rev).reduce((x, y) => x + y, 0)), true);
   { const B = buildClosing(null), sts = []; B.products.forEach(p => { if (!sts.includes(p[0])) sts.push(p[0]); });
-    if (B.products.length) { hr(); l('VERKAUFTE PRODUKTE (' + B.items + ')', true); sts.forEach(st => { l(st, true); B.products.filter(p => p[0] === st).forEach(p => lr('  ' + p[2] + ' × ' + p[1], money(p[3]))); }); if (B.disc) lr('Rabatte und Gratis', money(B.disc)); if (B.pfand) lr('Pfand (Ausgabe minus Rückgabe)', money(B.pfand)); } }
+    if (B.products.length) { hr(); l('VERKAUFTE PRODUKTE (' + B.items + ')', true); sts.forEach(st => { l(st, true); B.products.filter(p => p[0] === st).forEach(p => { lr('  ' + p[2] + ' × ' + p[1], money(p[3])); (p[4] || []).forEach(v => l('      davon ' + v[1] + ' × ' + (v[0] || 'Standard'))); }); }); if (B.disc) lr('Rabatte und Gratis', money(B.disc)); if (B.pfand) lr('Pfand (Ausgabe minus Rückgabe)', money(B.pfand)); } }
   { const T = timingStats(), R = rushStats();
     if (T.all.prep.n || T.all.serve.n) { l(''); l('WARTEZEITEN', true); if (T.all.prep.n) lr('Bestellung bis fertig (Ø, ' + T.all.prep.n + ' Bestellungen)', fmtDur(T.all.prep.avg)); if (T.all.serve.n) lr('Bestellung bis Ausgabe (Ø, ' + T.all.serve.n + ' Bestellungen)', fmtDur(T.all.serve.avg)); }
     if (R.peak) { l(''); l('ANDRANG', true); lr('Stärkste Zeit: ' + hhmm(R.peak.b) + '–' + hhmm(R.peak.b + 1) + ' Uhr', R.peak.n + ' Buchungen'); } }
@@ -1470,7 +1623,7 @@ $('#order-mode').addEventListener('change', e => { state.orderMode = e.target.va
 $('#sound-mode').addEventListener('change', e => { state.sound.mode = e.target.value; Sound.setup(state.sound); save(); Sound.unlock(); Sound.play('booked', true); });
 $('#sound-booked').addEventListener('change', e => { state.sound.tones = Object.assign({}, state.sound.tones, { booked: e.target.checked }); Sound.setup(state.sound); save(); });
 $('#sound-ready').addEventListener('change', e => { state.sound.tones = Object.assign({}, state.sound.tones, { ready: e.target.checked }); Sound.setup(state.sound); save(); });
-$('#eco-toggle').addEventListener('change', e => { state.eco.on = e.target.checked; save(); ecoApply(); fsInit(); renderBanner(); });
+$('#eco-toggle').addEventListener('change', e => { state.eco.on = e.target.checked; save(); ecoApply(); });
 $('#eco-idle').addEventListener('change', e => { state.eco.idle = +e.target.value; save(); ecoIdleCheck(); });
 $('#kitchen-toggle').addEventListener('change', e => { state.kitchen.on = e.target.checked; save(); kitchenBadge(); renderAdmin(); });
 $('#share-toggle').addEventListener('change', e => { state.share.on = e.target.checked; save(); renderAdmin(); });
@@ -1506,7 +1659,7 @@ document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, { pa
 setInterval(ecoIdleCheck, 30000);
 let wakeLock = null;                                                                                    // Bildschirm bleibt während des Verkaufs an
 async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
-document.addEventListener('visibilitychange', keepAwake); document.addEventListener('pointerdown', keepAwake, { passive: true }); keepAwake(); ecoApply();
+document.addEventListener('visibilitychange', keepAwake); document.addEventListener('pointerdown', keepAwake, { passive: true }); keepAwake(); ecoApply(); fsInit(); renderBanner(); recoverCheck(); if (isStandalone()) requestPersist(false);   // Speicherdatei wiederfinden, Hinweise, Wiederherstellung anbieten
 build();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});

@@ -305,7 +305,7 @@ function closingLines(r, head) {   // Zeilen für den Tagesabschluss (PDF/Druck)
   lr('Ausgaben des Tages', moneyPdf(-r.exp)); lr('Verkaufte Produkte (ohne Pfand)', String(r.items)); hr();
   l('VERKAUFTE PRODUKTE', true);
   const stands = []; r.products.forEach(p => { if (!stands.includes(p[0])) stands.push(p[0]); });
-  stands.forEach(st => { l(st, true); r.products.filter(p => p[0] === st).forEach(p => lr('  ' + p[2] + ' × ' + p[1], moneyPdf(p[3]))); });
+  stands.forEach(st => { l(st, true); r.products.filter(p => p[0] === st).forEach(p => { lr('  ' + p[2] + ' × ' + p[1], moneyPdf(p[3])); (p[4] || []).forEach(v => l('      davon ' + v[1] + ' × ' + (v[0] || 'Standard'))); }); });
   if (!r.products.length) l('Keine Produkte verkauft.');
   if (r.disc) lr('Rabatte und Gratis', moneyPdf(r.disc)); if (r.pfand) lr('Pfand (Ausgabe minus Rückgabe)', moneyPdf(r.pfand));
   lr('Summe = Umsatz', moneyPdf(r.rev), true); hr();

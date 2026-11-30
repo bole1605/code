@@ -1,6 +1,6 @@
 # Anleitung Kasse – Weihnachtsmarkt
 
-Stand dieser Anleitung: Version **v42** (die Versionsnummer steht oben rechts in der App).
+Stand dieser Anleitung: Version **v43** (die Versionsnummer steht oben rechts in der App).
 
 ---
 
@@ -255,6 +255,9 @@ Verwaltung → Karte **„Automatisches Speichern“**.
 - **Speicherdatei (nur Chrome oder Edge am Computer):** Mit **„Speicherdatei wählen …“** wählen Sie einmal eine Datei und erlauben das Schreiben. Danach schreibt die Kasse bei jeder Änderung den kompletten Stand hinein (zum Beispiel in einen Cloud-Ordner). Läuft die Erlaubnis ab, erscheint ein Hinweis **„Erlauben“**.
 - **iPad und andere Browser ohne Dateizugriff:** Safari erlaubt Webseiten nicht, selbst Dateien zu speichern. Stattdessen erscheint eine **Erinnerung zum Sichern** („N Buchungen sind noch nicht gesichert“) mit **„Jetzt sichern“**: ein Tipp, dann „In Dateien sichern“. Die Zeit bis zur Erinnerung stellen Sie in der Karte ein.
 - Die Sicherung (JSON) enthält jetzt auch Tagesabschlüsse, Bestellungen und das Änderungsprotokoll.
+- **Absturz oder Neustart des Tablets:** Jede Buchung steht sofort im Speicher des Geräts; dabei geht nichts verloren. Zusätzlich legt die Kasse schon wenige Sekunden nach jeder Buchung oder Änderung einen eigenen Stand ab (die letzten 25, dazu ältere im 10-Minuten-Abstand). Sind die Daten später **gelöscht oder unlesbar**, erscheint beim Start der Hinweis **„Es gibt einen neueren gespeicherten Stand … Wiederherstellen“**. Ein unlesbarer Stand wird nicht überschrieben, sondern beiseite gelegt.
+- **Online-Sicherung (automatisch, auch auf dem iPad):** Die Kasse sendet nach jeder Änderung den kompletten Stand an eine Adresse, die Sie festlegen, zum Beispiel ein kleines Google-Script in Ihrem Drive. Einrichtung Schritt für Schritt: `docs/ONLINE-SICHERUNG.md`. Ohne Netz wird nachgeholt; ist die Adresse länger nicht erreichbar, erscheint ein Hinweis. Das ist der Weg, der Verlust oder Defekt des Tablets abdeckt, ohne dass jemand daran denken muss.
+- **„Dauerhafter Speicher“ lässt sich nicht erlauben?** Das entscheidet der **Browser**, nicht die Kasse, und eine gewählte Speicherdatei ändert nichts daran (sie ist ein eigener, zusätzlicher Schutz). Chrome und Edge sagen nur Ja, wenn die Kasse als **App installiert** ist (Taste „App installieren“ oder Adressleiste) oder ein Lesezeichen hat und regelmäßig genutzt wird. Safari auf dem iPad sagt im Browser meist Nein; Apps vom **Home-Bildschirm** räumt iPadOS nicht von selbst auf. Nach dem Tippen auf „Erlauben“ erklärt die Karte, was für Ihren Browser gilt.
 
 ## 5s. Finanzamt und Prüfung
 
@@ -267,6 +270,19 @@ Verwaltung → Karte **„Finanzamt und Prüfung“**. Ausführlich mit Quellen:
 - **Bon:** Im Bon-Kopf stehen Name und Anschrift; für die Umsatzsteuer schalten Sie den MwSt-Rechner ein oder tragen im Feld „Steuernummer oder Hinweis zur Umsatzsteuer“ einen Hinweis ein.
 - **Nicht löschen:** Fehlbuchungen werden **storniert**, nicht gelöscht. „Alle Buchungen löschen“ fragt vorher nach einer Sicherung und wird protokolliert.
 - **Aufbewahrung:** Tagesabschlüsse, Sicherungsdateien und Verfahrensdokumentation gehören an einen sicheren Ort der Verwaltung und sind je nach Unterlage 8 bis 10 Jahre aufzubewahren (bitte mit der Verwaltung klären).
+
+## 5t. Produktmasken: konfigurieren und Notizen
+
+So kann zum Beispiel ein Burger „konfiguriert“ werden (ohne Salat, mit Extra Käse, Soße zur Wahl, Notiz „gut durch“).
+- **Einrichten:** Bearbeitungsmodus → Produkt antippen → **„Optionen und Notiz einrichten …“**. Dort:
+  - **Gruppe** anlegen, Name eingeben, Art wählen: **An/aus** (Zutaten, die der Gast abwählen kann) oder **Eine Wahl** (genau eine, zum Beispiel Soße).
+  - Je **Auswahl** Name, **Standard** (bei „An/aus“: ist von vornherein dabei; bei „Eine Wahl“: die Vorgabe) und optional ein **Aufpreis** in €.
+  - **„Vorlage: Burger-Zutaten“** legt Salat, Tomate, Röstzwiebeln, Soße und „Extra Käse (+0,50 €)“ an, damit Sie nur noch ändern müssen.
+  - **„Notizfeld anbieten“** schaltet ein Freitextfeld ein, zum Beispiel für „kein Salat“.
+- **Bestellen:** Kacheln mit der Markierung **„⚙ konfigurierbar“** öffnen beim Antippen eine **Maske**. Vorgewählt ist der Standard; Zutaten werden zum Abwählen angetippt, ein Aufpreis steht an der Auswahl und im Preis der Taste. **„Hinzufügen · Preis“** legt die Zeile auf den Bon. Ohne Änderung ist es die normale Zeile.
+- **Bon, Küche, Abschluss:** Jede abweichende Auswahl ist eine **eigene Zeile** mit klarem Text, zum Beispiel „Burger – ohne Salat, mit Extra Käse, Notiz: gut durch“. Dieser Text steht auch im **Bestellstatus** (Küche), auf dem Bon und in der Buchung. Gleiche Auswahlen laufen in einer Zeile zusammen (Anzahl). Auswertungen zählen alles beim Grundprodukt („3 × Burger“); der **Tagesabschluss** zeigt darunter „davon 2 × ohne Salat“.
+- **Minus** an der Kachel nimmt die zuletzt gewählte Zeile dieses Produkts weg; an jeder Bon-Zeile gibt es wie immer ein eigenes Minus.
+- Rabatt, Gratis und „Wie zuletzt“ funktionieren auch bei konfigurierten Zeilen. Mengenrabatt gilt nur für das normale Produkt.
 
 ## 5d. Kassensturz und Kassenbericht
 

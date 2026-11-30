@@ -857,6 +857,94 @@ async function test(name, fn) {
     await q.ctx.close();
   });
 
+  if (feat('recoverCheck')) await test('Absturz und gelöschte Daten: neuerer interner Stand wird angeboten, unlesbare Daten bleiben erhalten', async errs => {
+    const p = await open(errs, '#crepes');
+    const buy = async id => { await tap(p, id); await p.click('#pay'); await p.click('[data-quick="20"]'); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
+    await buy('c-nutella'); await buy('c-kaese');
+    assert.strictEqual(await p.evaluate(async () => { for (let i = 0; i < 100; i++) { if ((await idbAll('snap')).some(x => x.n === 2)) return true; await new Promise(r => setTimeout(r, 200)); } return false; }), true, 'Stand entsteht schon wenige Sekunden nach der Buchung, ohne Zutun');
+    await p.evaluate(() => localStorage.removeItem(KEY)); await p.reload();                                            // Browser-Daten weg
+    await p.waitForSelector('#save-banner:not([hidden])'); let b = await txt(p, '#save-banner'); assert.ok(b.includes('neueren gespeicherten Stand') && b.includes('2 Buchungen') && b.includes('jetzt 0'), b);
+    await p.click('#save-banner [data-snap]'); await p.waitForSelector('#confirm[open]'); await p.click('#c-ok'); await p.waitForFunction(() => state.sales.length === 2);
+    assert.strictEqual(await p.isVisible('#save-banner'), false, 'Hinweis weg'); assert.ok(await p.evaluate(() => auditLog.some(e => e.tx.includes('wiederhergestellt'))));
+    // Daten unlesbar (zerstörter Speicher): wird nicht überschrieben, sondern beiseite gelegt
+    await p.evaluate(() => { localStorage.setItem(KEY, '{"sales":[kaputt'); }); await p.reload();
+    await p.waitForSelector('#save-banner:not([hidden])'); b = await txt(p, '#save-banner'); assert.ok(b.includes('nicht gelesen werden'), b);
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem(KEY + '-defekt')), '{"sales":[kaputt', 'unlesbarer Stand beiseite gelegt');
+    await p.click('#save-banner [data-snap]'); await p.waitForSelector('#confirm[open]'); await p.click('#c-ok'); await p.waitForFunction(() => state.sales.length === 2);
+    await p.click('[data-stand=crepes]').catch(() => {}); await p.ctx.close();
+  });
+
+  if (feat('hookSend')) await test('Online-Sicherung: Stand geht automatisch an die eigene Adresse, wartet offline, holt nach; Fehler werden gezeigt', async errs => {
+    const bodies = []; let mode = 'ok';
+    const q = await open(errs, '#crepes');
+    await q.ctx.route('**/hook', async route => { const r = route.request(); if (mode === 'down') return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Schlüssel falsch' }) }); bodies.push(JSON.parse(r.postData())); return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true }) }); });
+    const url = base.replace('index.html', 'hook');
+    await q.evaluate(u => { state.auto.hook = u; state.auto.hookKey = 'geheim'; state.auto.device = 'Kasse 1'; save(); }, url);
+    await tap(q, 'c-nutella'); await q.click('#pay'); await q.click('[data-quick="20"]'); await q.click('#p-ok'); await q.click('#toast-x').catch(() => {});
+    await q.waitForFunction(() => hookState === 'ok', null, { timeout: 20000 });
+    const b = bodies[bodies.length - 1]; assert.deepStrictEqual([b.key, b.device, b.backup.app, b.backup.data.sales.length, Array.isArray(b.backup.audit), b.backup.device], ['geheim', 'Kasse 1', 'kasse', 1, true, 'Kasse 1'], 'kompletter Stand mit Schlüssel und Gerätename');
+    // Server meldet Fehler (falscher Schlüssel): wird angezeigt, nichts geht verloren
+    mode = 'down'; await q.evaluate(() => { hookJson = null; hookKick(true); }); await q.waitForFunction(() => hookState === 'err'); assert.ok(await q.evaluate(() => hookErr.includes('Schlüssel falsch')), 'Fehlertext');
+    // offline: wartet, nach dem Netz wird nachgeholt
+    mode = 'ok'; const n = bodies.length; await q.ctx.setOffline(true); await q.evaluate(() => { hookJson = null; hookKick(true); }); await q.waitForFunction(() => hookState === 'offline'); assert.strictEqual(bodies.length, n, 'offline: nichts gesendet');
+    await q.ctx.setOffline(false); await q.waitForFunction(() => hookState === 'ok', null, { timeout: 20000 }); assert.ok(bodies.length > n, 'nach dem Netz nachgeholt');
+    // Oberfläche
+    await admin(q, true); const card = await txt(q, '#auto-card'); assert.ok(card.includes('Online-Sicherung') && card.includes('bestätigt'), card.slice(0, 900));
+    await q.ctx.close();
+  });
+
+  if (feat('persistHelp')) await test('Dauerhafter Speicher: Erklärung, wenn der Browser ablehnt; Installieren-Knopf; Speicherdatei unabhängig davon', async errs => {
+    const p = await open(errs, '#crepes');
+    await p.addInitScript(() => { window.__persist = false; Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist: async () => window.__persist, persisted: async () => window.__persist, estimate: async () => ({ usage: 2097152, quota: 1e9 }) } }); window.showSaveFilePicker = async () => ({ name: 'kasse-aktuell.json', queryPermission: async () => 'granted', requestPermission: async () => 'granted', createWritable: async () => ({ write: async () => {}, close: async () => {} }) }); });
+    await p.reload(); await admin(p, true);
+    let c = await txt(p, '#auto-card'); assert.ok(c.includes('nicht zugesagt') && c.includes('belegt 2.0 MB'), c.slice(0, 700));
+    await p.click('#auto-pick'); await p.waitForFunction(() => document.querySelector('#auto-card').textContent.includes('aktiv'));
+    await p.click('#auto-persist'); await p.waitForFunction(() => document.querySelector('#auto-card').textContent.includes('ändert daran nichts'));
+    c = await txt(p, '#auto-card'); assert.ok(c.includes('als App installiert') || c.includes('Home-Bildschirm'), 'Erklärung: ' + c.slice(0, 900)); assert.ok(c.includes('aktiv'), 'Speicherdatei bleibt aktiv, obwohl der Browser ablehnt');
+    await p.evaluate(() => { window.__persist = true; }); await p.click('#auto-persist'); await p.waitForFunction(() => document.querySelector('#auto-card').textContent.includes('erlaubt: der Browser löscht'));
+    await p.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => {}; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); }); await p.waitForFunction(() => !!document.querySelector('#auto-install'));
+    await p.ctx.close();
+  });
+
+  if (feat('maskOpen')) await test('Produktmasken: Zutaten an/aus, Aufpreis, Notiz, eigene Bon-Zeile je Auswahl, Bestellung, Abschluss, Neustart, Einrichten im Editor', async errs => {
+    const cat = [{ id: 'a', label: 'Burger', groups: [{ id: 'ga', name: 'Essen', color: '#A10DBC', items: [
+      { id: 'a-b', name: 'Burger', price: 600, vat: 7, note: true, cfg: [{ id: 'g1', name: 'Zutaten', kind: 'multi', choices: [{ id: 'c1', name: 'Salat', on: true }, { id: 'c2', name: 'Tomate', on: true }, { id: 'c3', name: 'Extra Käse', on: false, price: 50 }] }, { id: 'g2', name: 'Soße', kind: 'single', choices: [{ id: 'c4', name: 'Ketchup', on: true }, { id: 'c5', name: 'Mayo', on: false, price: 20 }] }] },
+      { id: 'a-p', name: 'Pommes', price: 300, vat: 7 }] }] }];
+    const p = await open(errs, '#a', { seed: { mig17: true, mig20: true, mig23: true, stand: 'a', catalog: cat, orderMode: 'auto' } });
+    assert.ok((await txt(p, '[data-add=a-b]')).includes('konfigurierbar') && !(await txt(p, '[data-add=a-p]')).includes('konfigurierbar'), 'Markierung nur beim Burger');
+    await tap(p, 'a-p'); assert.deepStrictEqual(await p.evaluate(() => cart()), { 'a-p': 1 }, 'normale Kachel: sofort auf dem Bon');
+    await p.click('[data-add=a-b]'); await p.waitForSelector('#mask-dlg[open]');
+    { const mb = await txt(p, '#mask-body'), mo = await txt(p, '#mask-ok'), mp = await txt(p, '#mask-prev'); assert.ok(mb.includes('Salat') && mb.includes('Extra Käse +0,50') && mo.includes('6,00 €') && mp === 'Standard', JSON.stringify([mb, mo, mp])); }
+    assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('#mask-body .chip')].map(b => b.getAttribute('aria-pressed'))), ['true', 'true', 'false', 'true', 'false'], 'Standard vorgewählt');
+    await p.click('#mask-ok'); assert.deepStrictEqual(await p.evaluate(() => cart()), { 'a-p': 1, 'a-b': 1 }, 'ohne Änderung: normale Zeile');
+    // ohne Salat, mit Extra Käse und Mayo, Notiz
+    await p.click('[data-add=a-b]'); await p.click('[data-mchip="g1|c1"]'); await p.click('[data-mchip="g1|c3"]'); await p.click('[data-mchip="g2|c5"]'); await p.fill('#mask-note', 'gut  durch');
+    assert.strictEqual(await txt(p, '#mask-prev'), 'ohne Salat, mit Extra Käse, Mayo, Notiz: gut durch'); assert.ok((await txt(p, '#mask-ok')).includes('6,70 €'), 'Aufpreise 0,50 + 0,20: ' + await txt(p, '#mask-ok'));
+    assert.strictEqual(await p.evaluate(() => [...document.querySelectorAll('[data-mchip="g2|c4"],[data-mchip="g2|c5"]')].map(b => b.getAttribute('aria-pressed')).join()), 'false,true', 'Einzelauswahl: genau eine');
+    await p.click('#mask-ok'); await p.click('[data-add=a-b]'); await p.click('[data-mchip="g1|c1"]'); await p.click('[data-mchip="g1|c3"]'); await p.click('[data-mchip="g2|c5"]'); await p.fill('#mask-note', 'gut durch'); await p.click('#mask-ok');   // gleiche Auswahl noch einmal: eine Zeile, Anzahl 2
+    const ks = await p.evaluate(() => Object.keys(cart())); assert.strictEqual(ks.length, 3, 'Pommes, Burger normal, Burger-Variante: ' + ks.join()); const vid = ks.find(k => k.includes('~'));
+    assert.strictEqual(await p.evaluate(v => cart()[v], vid), 2); assert.strictEqual((await txt(p, '[data-count=a-b]')), '3', 'Kachel zählt alle Burger');
+    const bon = await txt(p, '#bon-lines'); assert.ok(bon.includes('Burger – ohne Salat, mit Extra Käse, Mayo, Notiz: gut durch') && bon.includes('13,40 €') && (await txt(p, '#bon-sum')) === '22,40 €', bon + ' / ' + await txt(p, '#bon-sum'));   // 3,00 + 6,00 + 2 × 6,70
+    await p.click('.minus[data-sub=a-b]'); assert.strictEqual(await p.evaluate(v => cart()[v], vid), 1, 'Minus an der Kachel nimmt die zuletzt gewählte Variante');
+    // Neustart: Bon bleibt, Variante bleibt benannt
+    await p.reload(); assert.ok((await txt(p, '#bon-lines')).includes('ohne Salat, mit Extra Käse, Mayo'), 'nach dem Neustart'); await p.click('#clear'); await tap(p, 'a-p');
+    await p.click('[data-add=a-b]'); await p.click('[data-mchip="g1|c1"]'); await p.fill('#mask-note', 'kein Salat bitte'); await p.click('#mask-ok');
+    // Buchung
+    await p.click('#pay'); await p.click('[data-quick="20"]'); await p.click('#p-ok');
+    const r = await p.evaluate(() => ({ names: Object.keys(state.sales[0].lines).map(id => state.sales[0].info[id].name), o: readOrders().orders[0].items, cnt: sold().perS.a, rev: sold().rev.a }));
+    assert.ok(r.names.some(n => n === 'Burger – ohne Salat, Notiz: kein Salat bitte') && r.o.some(([n, q]) => n === 'Burger – ohne Salat, Notiz: kein Salat bitte' && q === 1), JSON.stringify(r)); assert.deepStrictEqual(r.cnt, { 'a-p': 1, 'a-b': 1 }, 'Auswertung zählt nach Grundprodukt');
+    assert.ok(await p.evaluate(() => { const c = buildClosing(Kasse.dayKey(Date.now())); const b = c.products.find(x => x[1] === 'Burger'); return b && b[2] === 1 && b[4].some(v => v[0].includes('kein Salat bitte')); }), 'Abschluss: Burger mit Aufstellung der Varianten');
+    assert.ok(await p.evaluate(() => Kasse.closingLines(buildClosing(Kasse.dayKey(Date.now()))).some(l => l.t.includes('davon 1 × ohne Salat'))), 'PDF-Zeile');
+    // Maske einrichten: Pommes bekommen eine Auswahl (Vorlage) und ein Notizfeld
+    await p.evaluate(() => openItem('a-p', 'ga')); assert.ok((await txt(p, '#i-mask')).includes('einrichten')); await p.click('#i-mask'); await p.waitForSelector('#cfg-dlg[open]');
+    await p.click('#cfg-addg'); await p.fill('[data-gname="0"]', 'Würzung'); await p.fill('[data-cname="0|0"]', 'Ketchup'); await p.click('[data-cadd="0"]'); await p.fill('[data-cname="0|1"]', 'Mayo'); await p.fill('[data-cprice="0|1"]', '0,30');
+    await p.selectOption('[data-gkind="0"]', 'single'); await p.click('[data-con="0|1"]'); assert.deepStrictEqual(await p.evaluate(() => cfgWork.groups[0].choices.map(c => c.on)), [false, true], 'Einzelauswahl: eine Vorgabe');
+    await p.click('#cfg-ok'); assert.ok((await txt(p, '#i-mask')).includes('1 Gruppe')); await p.click('#item-form button[type=submit]');
+    assert.deepStrictEqual(await p.evaluate(() => { const c = ALL['a-p'].cfg[0]; return [c.name, c.kind, c.choices.map(x => [x.name, x.on, x.price || 0])]; }), ['Würzung', 'single', [['Ketchup', false, 0], ['Mayo', true, 30]]]);
+    await p.evaluate(() => { build(); }); assert.ok((await txt(p, '[data-add=a-p]')).includes('konfigurierbar'), 'Kachel jetzt konfigurierbar');
+    await p.ctx.close();
+  });
+
   if (feat('embed=1')) await test('Küche (Überlagerung): alle Sparten, nichts abgeschnitten, auch im Weihnachtsdesign, ohne doppelten Titel', async errs => {
     const p = await open(errs, '#burger', { seed: { design: { theme: 'xmas', snow: true, mode: 'auto', accent: null, logo: 'low' } } });
     const book = async (ids, q) => { for (const i of ids) await tap(p, i); await p.click('#pay'); await p.click(`[data-quick="${q}"]`); await p.click('#p-ok'); await p.click('#toast-x').catch(() => {}); };
