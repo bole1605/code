@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node tests/unit.js && node tests/e2e.js kasse-test && node tests/e2e.js kasse",
     "test:unit": "node tests/unit.js",
-    "test:e2e": "node tests/e2e.js kasse-test"
+    "test:e2e": "node tests/e2e.js kasse-test",
+    "docs:pdf": "node tools/make-pdf.js"
   },
   "devDependencies": {
     "jsqr": "^1.4.0",

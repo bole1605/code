@@ -2,6 +2,21 @@
 
 Stand dieser Anleitung: Version **v43** (die Versionsnummer steht oben rechts in der App).
 
+**Inhalt**
+
+1. Einrichten (einmal pro Tablet)
+2. Verkaufen (für das Standpersonal)
+3. Bestellungen, Nummern und Bestellstatus
+4. Tagesende: Kassensturz, Tagesabschluss, Auswertung
+5. Verwaltung (nur mit Passwort)
+6. Produkte, Preise und Masken einrichten
+7. Daten sichern und wiederherstellen
+8. Finanzamt und Prüfung
+9. Checkliste
+10. PayPal: Wenn der QR-Code nur die Startseite öffnet
+11. Worauf du achten solltest
+12. Kurzübersicht: Wo finde ich was?
+
 ---
 
 ## 1. Einrichten (einmal pro Tablet)
@@ -14,320 +29,352 @@ Stand dieser Anleitung: Version **v43** (die Versionsnummer steht oben rechts in
 | Burger & Spezi | `https://bole1605.github.io/code/kasse/#burger` |
 | Karten | `https://bole1605.github.io/code/kasse/#karten` |
 
+Zum Ausprobieren gibt es eine **Testversion** unter `https://bole1605.github.io/code/kasse-test/` (oben orangefarbener Balken „TESTVERSION“, eigener Speicher, keine echten Buchungen).
+
 **Neue Adresse seit der Umbenennung des Repositorys (`claudecode` → `code`):** Die alten Adressen `…/claudecode/…` funktionieren nicht mehr. Wer die App schon vom Home-Bildschirm nutzt, muss sie **einmal neu installieren**. Die Daten des alten Symbols wandern **nicht** automatisch mit. Deshalb vorher in der alten App unter Verwaltung → Datensicherung eine **Sicherung speichern**, die App am neuen Link installieren und die Sicherung dort **wiederherstellen**. Das Passwort wird dabei nicht übertragen, du legst es neu fest.
 
 **iPad:** Adresse in **Safari** öffnen → Teilen-Symbol → **„Zum Home-Bildschirm“** → Hinzufügen.
 **Android-Tablet:** Adresse in **Chrome** öffnen → Menü (⋮) → **„App installieren“** (oder „Zum Startbildschirm“).
 
-Danach immer die App über das Symbol auf dem Home-Bildschirm starten, nicht über den Browser. Die App läuft nach dem ersten Laden auch **ohne Internet**. Nur für Updates und für PayPal braucht das Tablet Netz. Starte sie vor dem Markt einmal mit Internet, damit sie sich vollständig speichert.
+Danach die App über das Symbol auf dem Home-Bildschirm starten, nicht über den Browser. (Ausnahme: Für einen **zweiten Monitor** mit der Bestellanzeige öffnest du Kasse und Anzeige beide in Safari, siehe 3.4.) Die App läuft nach dem ersten Laden auch **ohne Internet**. Nur für Updates, PayPal und die Online-Sicherung braucht das Tablet Netz. Starte sie vor dem Markt einmal mit Internet, damit sie sich vollständig speichert.
 
 **Passwort festlegen (wichtig, vor dem Übergeben des Tablets):**
 1. Titel oben links **5-mal schnell antippen** (oder 1,5 Sekunden gedrückt halten).
 2. Beim ersten Mal wirst du aufgefordert, ein Passwort festzulegen (mindestens 4 Zeichen, Buchstaben und Zahlen möglich). Du gibst es **zweimal** ein.
 3. Danach zeigt die App einen **Wiederherstellungscode** (z. B. `ABCD-EF23`). **Notiere ihn auf Papier**, nicht auf dem Tablet.
-4. **Das Passwort gilt nur für das jeweilige Tablet.** Auf jedem Gerät, das eine Kollegin oder ein Kollege öffnet, wird beim ersten Mal ein eigenes Passwort festgelegt. Es wird nicht von anderen Geräten übernommen. Nimm auf allen Tablets am besten dasselbe Passwort.
+4. **Das Passwort gilt nur für das jeweilige Tablet.** Auf jedem Gerät wird beim ersten Mal ein eigenes Passwort festgelegt. Nimm auf allen Tablets am besten dasselbe.
 5. Wer das Passwort nicht kennt, kommt nicht an Storno, Einnahmen und Einstellungen.
+
+**Tablet auf einen Stand festlegen:** Verwaltung → **„Stand dieses Geräts“** → „Nur Crêpes“ / „Nur Burger & Spezi“ / „Nur Karten“. Dann verschwinden die Reiter oben, und am Stand kann nicht aus Versehen eine andere Seite geöffnet werden. Auch ein Link mit `#burger` oder ein Neustart ändert daran nichts. Die Verwaltung bleibt über den Titel erreichbar. Zurück: „Alle Seiten (Reiter sichtbar)“.
 
 ---
 
 ## 2. Verkaufen (für das Standpersonal)
 
-Oben wählst du den Stand (Crêpes / Burger & Spezi / Karten). Jeder Stand benutzt nur seine Seite.
+Oben wählst du den Stand (Crêpes / Burger & Spezi / Karten). Jeder Stand benutzt nur seine Seite. Auf den Verkaufsseiten sind **keine Einnahmen** zu sehen, die gibt es nur in der Verwaltung.
 
-1. **Kachel antippen** = Artikel kommt auf den **Bon** (rechts). Mehrfach tippen = mehrfach. Die Zahl oben rechts an der Kachel zeigt, wie oft der Artikel auf dem aktuellen Bon liegt.
-2. **Zähler:** Die Zahl an der Kachel erscheint erst, wenn der Artikel auf dem Bon liegt. Eine Kachel mit Zähler hat einen farbigen Rahmen.
-3. **Korrigieren:** „−“ an der Kachel oder in der Bon-Zeile nimmt einen Artikel wieder herunter. „Bon leeren“ räumt alles ab.
-3. **Bezahlen** antippen. Oben wählst du die Zahlart:
-   - **Bar:** Gib das gegebene Geld ein (Schnelltasten 5/10/20/50/100 €, „Passend“ oder Ziffernblock). Unten steht groß das **Rückgeld**. Fehlt Geld, steht in Rot „Es fehlen …“. Dann **Verbuchen**.
-   - **PayPal:** Es erscheint ein **QR-Code**. Kundin oder Kunde scannt ihn mit der PayPal-App. **Erst wenn die Zahlung bei dir angekommen ist**, auf „PayPal-Zahlung erhalten · Verbuchen“ tippen.
-4. **Burger:** Es gibt beide Burger als **Vegi** und als **Fleisch**, jeweils mit eigener Kachel. Auf dem Bon steht die Sorte.
-5. **Spezi-Pfand:** Beim Tippen auf „Paulaner Spezi“ kommt das **Pfand automatisch** (2,00 €) als eigene Zeile auf den Bon. Gibt jemand eine Flasche zurück, tippst du „Pfand zurück“: Das Pfand wird abgezogen oder, wenn sonst nichts auf dem Bon liegt, **bar ausgezahlt** („Auszahlen“). Das Pfand zählt in den Einnahmen und im Kassenstand mit, die Rückgabe zieht es wieder ab. Die Höhe stellst du im Bearbeitungsmodus beim Artikel „Pfand“ ein.
-6. Erst mit **Verbuchen** ist der Verkauf gebucht. Danach ist der Bon leer, und es geht weiter mit dem nächsten.
+### 2.1 Grundablauf
 
-An den Kacheln steht klein „verkauft: N“. Das sind die bereits verbuchten Stück je Artikel.
+1. **Kachel antippen** = Artikel kommt auf den **Bon** (rechte Spalte). Mehrfach tippen = mehrfach. Die Zahl oben rechts an der Kachel zeigt, wie oft der Artikel auf dem aktuellen Bon liegt; eine Kachel mit Zähler hat einen farbigen Rahmen. Klein steht „verkauft: N“ (bereits verbuchte Stück).
+2. **Korrigieren:** „−“ an der Kachel oder in der Bon-Zeile nimmt einen Artikel wieder herunter. „Bon leeren“ räumt alles ab. Der Verkauf zählt schon beim Berühren; ein Doppeltipp zählt doppelt.
+3. **Bezahlen** antippen und die Zahlart wählen (2.2).
+4. Erst mit **Verbuchen** ist der Verkauf gebucht. Danach ist der Bon leer, und es geht weiter mit dem nächsten.
 
-Auf den Verkaufsseiten sind **keine Einnahmen** zu sehen. Die gibt es nur in der Verwaltung.
+**Wie zuletzt:** Ist der Bon leer, steht dort eine Taste **„Wie zuletzt: …“**. Ein Tipp legt die Artikel der letzten Buchung dieser Sparte noch einmal auf den Bon (gut für Gäste, die das Gleiche noch einmal nehmen).
 
----
+### 2.2 Bezahlen
 
-## 3. Verwaltung (nur mit Passwort)
+- **Bar:** Gib das gegebene Geld ein (Schnelltasten 5/10/20/50/100 € oder Ziffernblock). Unten steht groß das **Rückgeld**. Fehlt Geld, steht in Rot „Es fehlen …“. Dann **Verbuchen**.
+  - **„Passend“** bucht **sofort** (genau bezahlt, kein Rückgeld). Das gilt nur, wenn nichts mehr fehlt: Ist vorher eine Spende eingetippt, bucht „Passend“ nicht von selbst. Bei „Nummer von Hand“ folgt danach das Nummernfenster. War eine Buchung falsch, stornierst du sie in der Verwaltung.
+  - **Spende bei Barzahlung** (in der Verwaltung abschaltbar): „Spende“ antippen und eingeben oder Schnelltasten (+0,50 / +1 / +2 € / Rest). Das Rückgeld wird danach berechnet. Die Spende zählt nicht zu den Einnahmen und steht getrennt in Verwaltung, Bon, CSV und Berichten.
+  - **Taste C** löscht in allen Ziffernblöcken (Bezahlen, Spende, Nummer des Märkchens) den ganzen Wert. Das ⌫ löscht nur die letzte Stelle.
+- **PayPal:** Es erscheint ein **QR-Code**. Die Kundin oder der Kunde scannt ihn mit der PayPal-App. **Erst wenn die Zahlung bei dir angekommen ist**, auf „PayPal-Zahlung erhalten · Verbuchen“ tippen. Wenn der QR-Code nur die Startseite öffnet, siehe Abschnitt 10.
 
-**Öffnen:** Titel oben links 5-mal schnell antippen (oder 1,5 s halten) → Passwort eingeben. Mit **Fertig** oben rechts geht es zurück zur Kasse.
+### 2.3 Nummer des Märkchens und Bestellnummer
 
-Was dort steht:
+Je nach Einstellung vergibt die Kasse die Bestellnummer selbst (C1, B1 …) oder fragt nach „Verbuchen“ nach der **Nummer des Märkchens** (Standard „Von Hand“). Das Fenster schlägt oben **„Nummer 8 verwenden“** vor (zuletzt vergebene Nummer + 1): ein Tipp bucht. Andere Nummer: einfach eintippen. Alles Weitere in Abschnitt 3.
 
-- **Zwischenstand dieses Geräts:** Einnahmen je Stand und insgesamt, Anzahl Buchungen und Artikel, aufgeteilt nach Bar und PayPal.
-- **Buchungen:** alle Bons mit Nummer, Uhrzeit, Artikeln, Zahlart sowie gegebenem Geld und Rückgeld.
-  - **Stornieren:** falsche Buchung rückgängig machen (mit Rückfrage). Stornierte Buchungen zählen nicht mehr in die Einnahmen. Mit **„Storno aufheben“** gilt sie wieder.
-  - Ein Storno ändert nur die Zahlen in der App. **Eine PayPal-Rückzahlung musst du selbst in PayPal machen.**
+### 2.4 Konfigurierbare Produkte (Burger & Co.)
 
-Einstellungen (alle in der Verwaltung):
+Kacheln mit der Markierung **„⚙ konfigurierbar“** öffnen beim Antippen eine **Maske** (Einrichten: Abschnitt 6.2):
+- Vorgewählt ist der **Standard**. Zutaten tippst du zum **Abwählen** an („ohne Salat“), Zusätze zum **Dazunehmen** (ein Aufpreis steht an der Auswahl und im Preis der Taste). Bei einer **Wahl** (zum Beispiel Soße) ist genau eine gewählt. Bei Bedarf schreibst du eine **Notiz** („gut durch“, „kein Salat bitte“).
+- **„Hinzufügen · Preis“** legt die Zeile auf den Bon. Ohne Änderung ist es die normale Zeile.
+- Jede abweichende Auswahl ist eine **eigene Zeile** mit klarem Text, zum Beispiel „Burger – ohne Salat, mit Extra Käse, Notiz: gut durch“. Dieser Text steht auch im **Bestellstatus** (Küche), auf dem Bon und in der Buchung. Gleiche Auswahlen laufen in einer Zeile zusammen.
+- „−“ an der Kachel nimmt die zuletzt gewählte Zeile dieses Produkts weg; jede Bon-Zeile hat ihr eigenes „−“.
 
-| Was | Wo / wie |
-|---|---|
-| **Mehrwertsteuer-Rechner** an/aus | Schalter oben. Aus = nirgends MwSt. zu sehen. An = MwSt. am Bon, in der Verwaltung und in der Datei. Die Preise gelten als **Brutto**, die MwSt. wird herausgerechnet. |
-| **PayPal-Link** | „PayPal-Link festlegen“, z. B. `https://paypal.me/DeinName`. Bei paypal.me trägt die App den Betrag automatisch in den QR-Code ein. Bei anderen Links (z. B. PayPal-QR-Link) wird der Link ohne Betrag angezeigt. „PayPal-Link entfernen“ löscht ihn wieder. |
-| **Bearbeitungsmodus** | Produkte, Unterkategorien und Seiten ändern (siehe 4.). |
-| **Zahlen speichern (Datei)** | Erzeugt eine CSV-Datei (siehe 5.). |
-| **Passwort ändern** | Neues Passwort festlegen (erzeugt auch einen neuen Wiederherstellungscode). |
-| **QR-Code / E-Mail nach dem Verbuchen** | Schalter im Bereich „Bons“, siehe Abschnitt 5b. |
-| **Design** | Thema (Logo-Lila, Weihnachten, Klassisch), hell/dunkel, Farbe der Knöpfe, Logo im Hintergrund, Schnee (Abschnitt 5h). |
-| **Töne** | Ein/aus, Lautstärke, jedes der zwei Signale einzeln (Schiffshorn beim Verbuchen, Abholbereit), Test (Abschnitt 5g). |
-| **Küchenanzeige / Bestellnummern** | Ein/aus, Nummern zurücksetzen, Anzeige leeren (Abschnitt 5f). |
-| **Bons (PDF & Druck)** | Schalter und „Bon-Kopf und Fußzeile festlegen“. Nach dem Verbuchen erscheint „PDF“ und „Drucken“, später auch bei jeder Buchung in der Liste. |
-| **Sortiment auf Standard zurücksetzen** | Stellt das ursprüngliche Sortiment wieder her. Gebuchte Verkäufe bleiben erhalten. |
-| **Alle Buchungen auf diesem Gerät löschen** | Löscht alle Buchungen (mit Rückfrage). Mit „Gelöschte Buchungen wiederherstellen“ holst du sie zurück, solange du nicht erneut löschst. |
+### 2.5 Rabatt, Gratis und Mengenrabatt
 
----
+- **Gratis oder Rabatt auf einen Artikel:** Auf dem Bon den **Namen des Artikels antippen**. Es erscheinen die Tasten **Gratis**, **−10 %**, **−25 %**, **−50 %** und **Kein Rabatt** (ein Tipp genügt). Darunter lassen sich eigene Werte eingeben (Prozent oder Betrag je Zeile). Der Rabatt steht als eigene Zeile mit Minusbetrag auf dem Bon, in der Buchung, im Bon-PDF und in den Auswertungen; die MwSt. wird mitgerechnet. Er gilt nur für den aktuellen Bon.
+- **Gratis-Produkt als Kachel:** In der Bearbeitung ein Produkt mit dem **Preis 0** anlegen; die Kachel zeigt „Gratis“.
+- **Mengenrabatt** am Produkt (zum Beispiel ab 3 Stück 2,50 € statt 3,00 €) richtest du im Bearbeitungsmodus ein (6.3). Die Kasse rechnet ihn automatisch.
+- Rabatt- und Gratis-Zeilen zählen nicht als Produkt (kein Zähler, nicht in der Bestellung). Pfand wird nie rabattiert.
 
-## 4. Bearbeitungsmodus: Produkte und Seiten ändern
+### 2.6 Burger, Spezi und Pfand
 
-Verwaltung → **„Bearbeitungsmodus (Produkte & Seiten)“**. Oben erscheint ein orangefarbener Balken, und der Bon ist ausgeblendet. Mit **Fertig** beendest du den Modus.
+- **Burger:** beide gibt es als **Vegi** und **Fleisch**, jeweils mit eigener Kachel; auf dem Bon steht die Sorte.
+- **Spezi-Pfand:** Beim Tippen auf „Paulaner Spezi“ kommt das **Pfand automatisch** (2,00 €) als eigene Zeile auf den Bon. Gibt jemand eine Flasche zurück, tippst du „Pfand zurück“: Das Pfand wird abgezogen oder, wenn sonst nichts auf dem Bon liegt, **bar ausgezahlt** („Auszahlen“). Das Pfand zählt in den Einnahmen und im Kassenstand mit, die Rückgabe zieht es wieder ab. Die Höhe stellst du im Bearbeitungsmodus beim Artikel „Pfand“ ein.
 
-- **Produkt ändern:** Kachel antippen → Name, Zusatz (z. B. „0,5 l“), **Preis**, Unterkategorie und **MwSt.-Satz** (0 / 7 / 19 %) ändern → Speichern. Dort kannst du es auch **löschen**.
-- **Produkt hinzufügen:** In der Unterkategorie auf **„＋ Produkt“** tippen.
-- **Unterkategorie** (z. B. „Getränke“): hinzufügen mit „＋ Unterkategorie hinzufügen“. An jeder Überschrift kannst du sie **umbenennen**, **löschen** und mit **↑ ↓** verschieben.
-- **Seite (Hauptkategorie):** Mit **＋** in der Leiste oben legst du eine neue Seite an. Die aktuelle Seite kannst du **umbenennen** oder **löschen**. Die letzte Seite lässt sich nicht löschen.
-- Ein Produkt in eine andere Unterkategorie verschieben: im Produkt-Dialog die Unterkategorie wechseln.
+### 2.7 Spende ohne Einkauf
 
-Gut zu wissen:
-- Schon gebuchte Verkäufe behalten **Name und Preis von damals**. Eine Preisänderung oder das Löschen ändert die alten Buchungen und Einnahmen nicht.
-- Änderungen am Sortiment gelten **nur auf diesem Tablet**. Soll auf allen Tablets dasselbe stehen, musst du es dort jeweils einzeln ändern.
-- Neue Seiten haben keinen kurzen Link wie `#burger`. Öffne sie am Tablet und lass sie ausgewählt.
-- **Steuersätze:** Voreingestellt sind Crêpes und Burger 7 %, Spezi und Karten 19 %. Das sind nur Vorschläge. Bitte prüfe selbst, was für euren Stand gilt (z. B. Verein, Kleinunternehmer, Verzehr vor Ort oder zum Mitnehmen).
-
----
-
-## 5. Zahlen speichern und Abschluss
-
-Verwaltung → **„Zahlen speichern (Datei)“**. Es entsteht eine CSV-Datei (öffnet sich in Excel, Numbers, Google Tabellen).
-- **iPad:** Das Teilen-Menü öffnet sich → **„In Dateien sichern“** oder per AirDrop/Mail senden.
-- **Android:** Die Datei wird heruntergeladen (Ordner „Downloads“).
-
-Inhalt: Anzahl und Umsatz je Produkt, Summen je Stand, Gesamtsumme, Zahlarten (Bar/PayPal), MwSt. (wenn eingeschaltet) und die Liste aller Buchungen.
-
-**Empfehlung:** Speichere die Zahlen **am Ende jedes Markttags** und schicke dir die Datei selbst zu. Die Zählungen jedes Tablets stehen nur dort, einen Gesamtstand über alle Tablets gibt es nicht. Die Dateien der drei Stände rechnest du von Hand zusammen.
-
----
-
-## 5e. Spende ohne Einkauf
-
-Unter dem Bon steht die Taste **„Spende buchen“**. Du wählst **Bar** oder **PayPal**, tippst den Betrag (Schnelltasten 1, 2, 5, 10, 20, 50 € oder Ziffernblock) und buchst. Bei PayPal erscheint der QR-Code mit dem Betrag (wie bei Bestellungen, Einstellung „Inhalt des QR-Codes“); verbuche erst, wenn die Spende angekommen ist.
+Unter dem Bon steht die Taste **„Spende buchen“**. Du wählst **Bar** oder **PayPal**, tippst den Betrag (Schnelltasten 1, 2, 5, 10, 20, 50 € oder Ziffernblock) und buchst. Bei PayPal erscheint der QR-Code mit dem Betrag; verbuche erst, wenn die Spende angekommen ist.
 - Die Spende ist **keine Einnahme aus Verkauf**: Sie steht getrennt bei den **Spenden** (Verwaltung, Bon, CSV, Kassenbericht). Bar erhöht sie den Kassenstand, PayPal nicht.
-- Sie bekommt einen **Bon** (mit QR-Code/PDF wie gewohnt) und **keine Bestellnummer** und erscheint nicht in der Küche.
+- Sie bekommt einen **Bon** und **keine Bestellnummer** und erscheint nicht im Bestellstatus.
 - Ein Fehler lässt sich in der Verwaltung mit **Stornieren** zurücknehmen.
 
-## 5f. Bestellnummern und Küchenanzeige
+### 2.8 Bon für den Kunden: QR-Code, E-Mail, PDF, Drucken
 
-**Bestellnummern:** Jede Bestellung bekommt nach dem Verbuchen eine Nummer **je Sparte**, zum Beispiel **C1, C2 …** (Crêpes), **B1, B2 …** (Burger & Spezi), **K1 …** (Karten). Sie erscheint groß unter dem Bon-Hinweis, auf dem Bon, auf dem Online-Bon und in der Buchungsliste. Die Zählung **beginnt jeden Tag neu**. Das Kürzel änderst du im Bearbeitungsmodus mit der Taste **„Kürzel“**; „Bestellnummern zurücksetzen“ gibt es in der Verwaltung unter „Bestellungen und Küchenanzeige“. Eine reine Pfand-Rückgabe oder eine Spende bekommt keine Nummer.
+**Wenn eingeschaltet** (Verwaltung → „Bons (PDF & Druck)“ → Schalter **„QR-Code / E-Mail nach dem Verbuchen“**), öffnet sich nach jedem Verbuchen sofort ein Fenster:
+- **QR-Code:** Der Kunde scannt ihn mit der Handy-Kamera und sieht seinen Bon online (Seite `bon.html`) und kann ihn als PDF speichern oder drucken. Der Bon steckt komprimiert im Link, **auf unserem Server liegt nichts**. Das Handy des Kunden braucht Internet, das Tablet nicht.
+- **E-Mail:** Du tippst die Adresse des Kunden ein und tippst „E-Mail vorbereiten“. Das **Mail-Programm des Tablets** öffnet sich mit fertigem Entwurf; du tippst dort auf „Senden“. Dafür muss im Mail-Programm das Postfach der Gemeinde eingerichtet sein. Die App verschickt nichts selbst, und die Adresse des Kunden wird **nicht gespeichert**.
+- **„Fertig – nächster Kunde“** schließt das Fenster. Daneben stehen „PDF“ und „Drucken“.
 
-**Nummer von Hand (Märkchen):** Verwaltung → „Bestellungen und Küchenanzeige“ → **Bestellnummer: „Von Hand (Märkchen)“**. Dann fragt die Kasse nach „Verbuchen“ nach der **Nummer des Märkchens**: Nummer eintippen (bis 4 Ziffern), „Verbuchen“. Die **Nummer 0 ist gesperrt**. Eine Nummer, die noch offen oder abholbereit ist, ist ebenfalls gesperrt; sobald die Bestellung als „abgeholt“ gilt, ist sie wieder frei. Spenden brauchen keine Nummer. Die Einstellung gilt je Gerät; der Standard ist „Von Hand“; „Automatisch“ vergibt C1, B1 ….
+**Wenn ausgeschaltet:** Der Bon wird trotzdem erzeugt. Unten erscheint nach dem Verbuchen kurz die Leiste mit **„QR / Mail“, „PDF“ und „Drucken“**, und in der Verwaltung hat jede Buchung dieselben drei Tasten.
 
-**Bestellprozess je Sparte abschalten:** Verwaltung → „Bestellungen und Küchenanzeige“ → unter „Bestellnummer“ steht für jede Sparte ein Schalter. **Aus** heißt: keine Bestellnummer, kein Bestellstatus und kein Eintrag in der Küche, auch keine Nummernabfrage beim Verbuchen. Das ist für Sparten gedacht, bei denen das nicht nötig ist (zum Beispiel Karten oder Getränke).
+Kopf (Name, Adresse, Steuernummer **oder Hinweis zur Umsatzsteuer**) und Fußzeile legst du in der Verwaltung unter „Bon-Kopf und Fußzeile festlegen“ fest. Der Online-Bon zeigt den Stand beim Verbuchen; wird die Buchung später storniert, ändert sich der schon verschickte Bon nicht.
 
-**Küchenanzeige:** Oben rechts steht die Taste **„Bestellstatus“** mit der Zahl der offenen Bestellungen.
-- **Bestellstatus** öffnet die Anzeige über der Kasse (Schließen mit „Schließen“). So wechselst du auf einem Tablet zwischen Kasse und Küche.
-- **Zweiter Monitor** zeigt die Anzeige nur zum Ansehen (ohne Knöpfe, `display.html?view=1`). Läuft die Kasse in **Safari**, öffnet sich ein zweites Fenster, das du auf den Monitor schiebst. Läuft sie als **App vom Home-Bildschirm**, kann kein zweites Fenster geöffnet werden: Die Kasse zeigt einen Link zum Kopieren für Safari (Abschnitt „Zweiter Monitor“ unten). `#crepes`, `#burger` oder `#karten` am Ende des Links zeigen nur eine Sparte.
-- Die Küche zeigt beim Öffnen **alle Sparten** dieses Tablets (ist das Tablet auf einen Stand festgelegt, nur diesen). Mit den Tasten oben (**Alle**, Sparte) wechselst du den Filter.
-- Auf der Küchenanzeige stehen **Nummer, Sparte, Wartezeit** (orange ab 5, rot ab 10 Minuten) und die **Artikel mit Sorte** (zum Beispiel „Fleisch“). Mit den Tasten oben filterst du nach Sparte.
-- **Fertig** schiebt die Bestellung in die Liste „Fertig · zur Abholung“. Die Kasse spielt dann einen Ton. Das geht auch direkt in der Kasse im Reiter **„Bestellungen“** (Abschnitt unten). Antippen der Nummer dort heißt „abgeholt“. **Rückgängig** nimmt den letzten Schritt zurück.
-- Storniert die Kasse einen Bon, verschwindet die Bestellung aus der Anzeige.
-- Jede Bestellung hat eine eigene unsichtbare Kennung. Auch wenn nach einem Zurücksetzen der Buchungen dieselbe Nummer noch einmal vorkommt (zum Beispiel C1 oder Märkchen 7), ändern „Fertig“ und „abgeholt“ immer die richtige Bestellung.
-- Der Austausch läuft **nur auf demselben Gerät** (kein Server, keine Verbindung zu anderen Tablets). Auf dem iPad gilt: Eine **zum Home-Bildschirm hinzugefügte App** und ein Safari-Fenster haben getrennte Speicher. Nutze dort „Küche“ (Anzeige über der Kasse, Monitor spiegeln) oder öffne beide Fenster in Safari. Dazu braucht es **kein Internet**, sobald die Kasse einmal geladen wurde.
+---
+
+## 3. Bestellungen, Nummern und Bestellstatus
+
+### 3.1 Bestellnummern
+
+- **Automatisch:** Jede Bestellung bekommt nach dem Verbuchen eine Nummer **je Sparte**, zum Beispiel **C1, C2 …** (Crêpes), **B1, B2 …** (Burger & Spezi), **K1 …** (Karten). Die Zählung **beginnt jeden Tag neu**. Das Kürzel änderst du im Bearbeitungsmodus mit der Taste **„Kürzel“**. „Bestellnummern zurücksetzen“ gibt es in der Verwaltung unter „Bestellungen und Küchenanzeige“.
+- **Von Hand (Märkchen, Standard):** Verwaltung → „Bestellungen und Küchenanzeige“ → **Bestellnummer: „Von Hand (Märkchen)“**. Nach „Verbuchen“ fragt die Kasse nach der Nummer (bis 4 Ziffern). Der Vorschlag **„Nummer N verwenden“** (zuletzt vergebene Nummer + 1, belegte werden übersprungen) bucht mit einem Tipp.
+  - Die **Nummer 0 ist gesperrt**. Eine Nummer, die noch bei einer offenen oder abholbereiten Bestellung vergeben ist, ist ebenfalls gesperrt; sobald die Bestellung als „abgeholt“ gilt, ist sie wieder frei. Wurde die alte Bestellung längst ausgegeben, hebt **„Bestellung … jetzt als abgeholt markieren“** die Sperre mit einem Tipp auf.
+  - Eine reine Pfand-Rückgabe und eine Spende bekommen keine Nummer.
+- **Nummer nachträglich ändern:** im Reiter „Bestellungen“ bei einer offenen Bestellung **„Nr. ändern“**, oder in der Verwaltung in der Buchungsliste. Die Nummer ändert sich in der Bestellung, in der Buchung und im Bestellstatus; die Änderung steht im Änderungsprotokoll. Nummer 0 und belegte Nummern sind gesperrt, die eigene bleibt erlaubt.
+- Jede Bestellung hat intern eine eigene **Kennung**. Auch wenn nach einem Zurücksetzen der Buchungen dieselbe Nummer noch einmal vorkommt, ändern „Fertig“ und „abgeholt“ immer die richtige Bestellung.
+
+### 3.2 Reiter „Bestellungen“ in der Kasse
+
+In der rechten Spalte steht oben **„Bon | Bestellungen“** (mit der Zahl der offenen Bestellungen). Unter „Bestellungen“:
+- **Fertig** meldet eine offene Bestellung als fertig; sie rutscht nach „Fertig · antippen, wenn abgeholt“. Antippen der Nummer dort heißt **„abgeholt“**. **Rückgängig** nimmt den letzten Schritt zurück.
+- **Nummer suchen:** Das Feld findet offene und fertige Bestellungen zur eingetippten Zahl (auch Teile der Nummer).
+- So braucht ein zweiter Monitor keinen Touch: Der Status wird hier am Tablet bearbeitet.
+
+### 3.3 Bestellstatus (Küchenanzeige)
+
+Oben rechts steht die Taste **„Bestellstatus“** mit der Zahl der offenen Bestellungen. Sie öffnet die Anzeige über der Kasse (Schließen mit „Schließen“). So wechselst du auf einem Tablet zwischen Kasse und Küche.
+- Die Anzeige zeigt beim Öffnen **alle Sparten** dieses Tablets (ist das Tablet auf einen Stand festgelegt, nur diesen). Mit den Tasten oben (**Alle**, Sparte) wechselst du den Filter.
+- Auf der Anzeige stehen **Nummer, Sparte, Wartezeit** (orange ab 5, rot ab 10 Minuten) und die **Artikel mit Sorte, Auswahl und Notiz**.
+- **Fertig**, **abgeholt** und **Rückgängig** funktionieren wie im Reiter. Storniert die Kasse einen Bon, verschwindet die Bestellung aus der Anzeige.
+- Der Austausch läuft **nur auf demselben Gerät** (kein Server, keine Verbindung zu anderen Tablets).
 - Aus: Verwaltung → „Küchenanzeige“ ausschalten (Bestellnummern gibt es weiter).
 
-Im **Weihnachtsdesign** steht unten ein Schneehaufen mit einem kleinen Weihnachtsmarkt (hell und dunkel). Im Dunkelmodus ist der Hintergrund jetzt schwarz statt grün.
+### 3.4 Zweiter Monitor
 
-## 5h. Design
+Taste „Bestellstatus“ → **„Zweiter Monitor“**. Die Anzeige im Monitor (`display.html?view=1`) ist nur zum Ansehen, ohne Knöpfe; „Fertig“ tippst du am Tablet im Reiter „Bestellungen“.
+- Als **App vom Home-Bildschirm** kann kein zweites Fenster geöffnet werden (es würde die Kasse ersetzen). Die App zeigt dann einen **Link zum Kopieren** für Safari.
+- **Safari und die App vom Home-Bildschirm haben getrennte Daten.** Öffne deshalb Kasse und Anzeige im **selben Programm** (beide in Safari), oder **spiegle** den Monitor und lass die Anzeige „Bestellstatus“ offen.
+- `#crepes`, `#burger` oder `#karten` am Ende des Links zeigen nur eine Sparte. Die normale Anzeige hat oben „← Zur Kasse“.
+- Das alles geht **ohne Internet**, sobald die Kasse einmal geladen wurde.
 
-Verwaltung → **„Design“**. Alles wirkt sofort, auch auf der Küchenanzeige.
-- **Thema:** **Logo-Lila** (Standard, Knöpfe in Lila, Kacheln in Lila, Grau, Flieder und Dunkelgrau), **Weihnachten 🎄** (ein Spaß für den Markt: Lichterkette oben, Weihnachtsmütze auf dem Logo, Creme-Hintergrund bzw. dunkles Tannengrün, Kacheln in Rot, Grün, Gold und Tannengrün, Schneefall) oder **Klassisch (Blau)** wie in den ersten Versionen.
-- **Darstellung:** Automatisch (wie das Tablet), **Immer hell** oder **Immer dunkel**. Draußen in der Sonne ist „Immer hell“ oft besser lesbar.
-- **Farbe der Knöpfe:** „Automatisch“ (Farbe des Themas), fünf Farben oder **eine eigene Farbe** über das Farbfeld. Die Schrift auf den Knöpfen wird automatisch schwarz oder weiß, und Textknöpfe werden bei Bedarf abgedunkelt oder aufgehellt, damit sie lesbar bleiben.
-- **Logo im Hintergrund:** Aus, Dezent oder Deutlich. Es liegt hinter den Kacheln und ist nur in den freien Flächen zu sehen.
-- **Schneefall:** nur im Weihnachtsdesign, ein-/ausschaltbar. Er blockiert keine Berührung. Bei der Tablet-Einstellung „Bewegung reduzieren“ gibt es keinen Schnee.
-- **Design zurücksetzen** stellt alles wieder auf Logo-Lila, Automatisch und Logo dezent.
-- Das Design gilt **für dieses Tablet**; es steht auch in der Sicherung.
+### 3.5 Bestellprozess je Sparte abschalten
 
-### Bestellungen auf dem iPad bearbeiten (v27)
+Verwaltung → „Bestellungen und Küchenanzeige“ → unter „Bestellnummer“ steht für jede Sparte ein Schalter. **Aus** heißt: keine Bestellnummer, kein Bestellstatus, kein Eintrag in der Küche und keine Nummernabfrage beim Verbuchen. Das ist für Sparten gedacht, bei denen es nicht nötig ist (zum Beispiel Karten oder Getränke).
 
-In der rechten Spalte der Kasse gibt es oben **„Bon | Bestellungen“**. Unter „Bestellungen“ stehen die offenen Bestellungen mit **Fertig**; fertige Bestellungen tippst du an, wenn sie abgeholt sind; „Rückgängig“ macht den letzten Schritt zurück. So braucht der zweite Monitor keinen Touch.
+### 3.6 Töne
 
-### Zweiter Monitor
-
-Taste „Bestellstatus“ → **„Zweiter Monitor“**. Die Anzeige im Monitor (`display.html?view=1`) ist nur zum Ansehen, ohne Knöpfe. Als App vom Home-Bildschirm öffnet sie sich nicht als zweites Fenster (das würde die Kasse ersetzen): Die App zeigt dann einen Link zum Kopieren, den du in Safari öffnest. Safari und die App vom Home-Bildschirm haben **getrennte Daten**, deshalb Kasse und Anzeige im selben Programm öffnen (beide in Safari), oder den Monitor einfach **spiegeln**. Die normale Küchenanzeige hat oben „← Zur Kasse“.
-
-## 5g. Töne
-
-Verwaltung → **„Töne“**: alle Töne ein/aus, Lautstärke (leise, mittel, laut). Es gibt zwei Ereignisse, jedes mit **eigenem Schalter und eigenem Klang** aus der Klangbibliothek:
+Verwaltung → **„Töne“**: alle Töne ein/aus, Lautstärke (leise, mittel, laut). Zwei Ereignisse, jedes mit **eigenem Schalter und eigenem Klang**:
 - **Verbucht:** wenn ein Einkauf oder eine Spende verbucht ist. Ab Werk **an**, Klang „Schiffshorn“.
 - **Abholbereit:** wenn eine Bestellung als „Fertig“ gemeldet wird. Ab Werk **aus**, Klang „Heller Dreiklang“.
 
-**Klangbibliothek (12 Klänge):** Schiffshorn, Nebelhorn (tief, lang), Kassenklingel, Glocke, Gong (tief), Türgong (Ding-Dong), Dreiklang, Heller Dreiklang, Xylophon, Fanfare, Schlittenglöckchen, Kurzer Doppelton. Beim Auswählen hörst du den Klang sofort. Die Klänge werden im Browser erzeugt, es sind keine Dateien nötig; eigene Klangdateien sind nicht vorgesehen.
+**Klangbibliothek (12 Klänge):** Schiffshorn, Nebelhorn (tief, lang), Kassenklingel, Glocke, Gong (tief), Türgong (Ding-Dong), Dreiklang, Heller Dreiklang, Xylophon, Fanfare, Schlittenglöckchen, Kurzer Doppelton. Beim Auswählen hörst du den Klang sofort; „Verbucht testen“ und „Abholbereit testen“ spielen den gewählten Klang auch bei ausgeschaltetem Ton. Die Klänge werden im Browser erzeugt, eigene Klangdateien sind nicht vorgesehen.
 
-**Stummer Seitenschalter und Musik (Spotify):** Unter „Bei stummem iPad / Musik“ wählst du, wie die Kasse mit der Tonausgabe umgeht:
-- **Kurz über stumm (Standard):** Der Ton läuft nur für einen Moment als Medium und ist so auch bei stummem iPad zu hören. Es läuft **kein Dauerton**. Andere Musik, zum Beispiel Spotify, kann dabei kurz unterbrochen werden; ob sie danach von selbst weiterläuft, hängt von der App ab.
-- **Normal (mit Musik):** Die Töne mischen sich mit der Musik, Spotify läuft ungestört weiter. Bei stummem iPad ist die Kasse aber still.
-- **Dauerhaft bereit:** wie bisher, ein stilles Audio läuft ständig. Immer hörbar bei stumm, aber **blockiert andere Musik**.
-Das Verhalten ließ sich nur im Test-Browser prüfen, nicht auf einem echten iPad. Probiere am iPad aus, welche Einstellung mit deiner Musik funktioniert.
+**Stummer Seitenschalter und Musik (Spotify):** Unter „Bei stummem iPad / Musik“ wählst du:
+- **Kurz über stumm (Standard):** Der Ton läuft nur für einen Moment als Medium und ist so auch bei stummem iPad zu hören. Es läuft **kein Dauerton**. Andere Musik kann dabei kurz unterbrochen werden; ob sie danach von selbst weiterläuft, hängt von der App ab.
+- **Normal (mit Musik):** Die Töne mischen sich mit der Musik, Spotify läuft ungestört. Bei stummem iPad ist die Kasse aber still.
+- **Dauerhaft bereit:** Ein stilles Audio läuft ständig. Immer hörbar bei stumm, aber **blockiert andere Musik**.
 
-Mit „Verbucht testen“ und „Abholbereit testen“ hörst du den gewählten Klang an (auch wenn der Ton ausgeschaltet ist). Sonst ist die Kasse still. Die Töne sollen auch bei stummgeschaltetem iPad (Seitenschalter) zu hören sein; das ließ sich nur im Test-Browser prüfen, nicht auf einem echten iPad. Falls es nicht klappt: einmal die Kasse antippen (der Ton wird erst nach einer Berührung freigeschaltet) und bitte melden.
+Das Verhalten ließ sich nur im Test-Browser prüfen, nicht auf einem echten iPad. Probiere am iPad aus, welche Einstellung mit deiner Musik funktioniert. Ist der Ton still: einmal die Kasse antippen (der Ton wird erst nach einer Berührung freigeschaltet).
 
-## 5i. Ausgaben und Ergebnis (Kostenrechnung)
+---
 
-Verwaltung → Karte **„Ausgaben und Ergebnis“**. Dort stehen Einnahmen (ohne Spenden, ohne Storno), die erfassten Ausgaben und das **Ergebnis** (Gewinn oder Verlust). Sind Spenden dabei, steht daneben das Ergebnis mit Spenden.
-- **Kosten je Produkt:** Die Karte rechnet die Ausgaben auf die Zahl der verkauften Produkte um (ohne Pfand und ohne Stornos; Gratis-Produkte zählen mit) und zeigt auch Einnahmen und Gewinn je Produkt. Je Sparte steht die Zahl der Produkte und die Kosten je Produkt, soweit die Ausgaben der Sparte zugeordnet sind (allgemeine Ausgaben werden nicht aufgeteilt).
-- **Ausgabe erfassen …:** Betrag, Bezeichnung (zum Beispiel „Einkauf Metro“) und die Sparte, der die Ausgabe gehört (oder „Allgemein“). Sind Ausgaben Sparten zugeordnet, zeigt die Karte je Sparte Einnahmen − Ausgaben.
-- **Aus der Kasse bezahlt:** Der Schalter bucht zusätzlich eine Entnahme, damit der Kassenstand stimmt.
-- **Stornieren / Aufheben:** Eine Ausgabe lässt sich stornieren (und wieder aufheben); die Entnahme folgt automatisch.
-- Ausgaben stehen auch in der **CSV-Datei**, im **Kassenbericht** und in der **Sicherung**.
+## 4. Tagesende: Kassensturz, Tagesabschluss, Auswertung
 
-## 5j. Gratis, Rabatt und Mengenrabatt
+### 4.1 Kassenstand (Bargeld)
 
-**Ein Produkt gratis verbuchen:** Auf dem Bon (rechte Spalte) den **Namen des Artikels antippen** → Art **„Gratis“** → „Übernehmen“. Der Artikel kostet dann 0 €, bleibt aber eine Buchung mit Artikel und Bestellnummer. Alternativ legst du in der Bearbeitung ein eigenes Produkt mit dem **Preis 0** an („0 = Gratis“); die Kachel zeigt dann „Gratis“.
+Verwaltung → Block **„Kassenstand (Bargeld)“**. Dort steht, was rechnerisch in der Kasse sein müsste: Anfangsbestand + Barverkäufe + Spenden + Einlagen − Entnahmen. PayPal ist nicht enthalten. **„Anfangsbestand festlegen“** setzt den Startbetrag.
+- **Einlage / Entnahme …:** Wenn du Wechselgeld nachlegst oder Geld aus der Kasse nimmst (zur Bank, in den Tresor), buchst du das hier mit Betrag und Bemerkung. Sonst stimmt der Kassenstand nicht mehr. Ein Fehler lässt sich mit „Stornieren“ zurücknehmen.
 
-**Rabatt auf einen Artikel am Bon:** Namen antippen → **Prozent** (zum Beispiel 10), **Betrag je Zeile** (zum Beispiel 0,50 €) oder **Gratis**. Der Rabatt steht als eigene Zeile mit Minusbetrag auf dem Bon, in der Buchung, im Bon-PDF und in den Auswertungen; die MwSt. wird mitgerechnet. „Kein Rabatt“ nimmt ihn zurück. Der Rabatt gilt nur für den aktuellen Bon, „Bon leeren“ und Verbuchen löschen ihn.
+### 4.2 Kassensturz
 
-**Mengenrabatt am Produkt:** In der Bearbeitung beim Produkt **„Mengenrabatt ab (Stück)“** und **„Stückpreis ab dieser Menge“** eintragen, zum Beispiel ab 3 Stück 2,50 € statt 3,00 €. Die Kachel zeigt „ab 3 Stück 2,50 €“. Ab dieser Menge rechnet die Kasse alle Stücke dieses Artikels zum Mengenpreis und zeigt die Ersparnis als Zeile „Mengenrabatt“. Mengenrabatt und Rabatt am Bon lassen sich kombinieren (erst Menge, dann Rabatt). Der Stückpreis muss unter dem normalen Preis liegen. Pfand wird nie rabattiert.
+**„Kassensturz …“**: Du zählst das Bargeld und trägst die **Stückzahlen** je Schein und Münze ein (mit „+“ und „−“ oder direkt). Die App rechnet die Summe aus und zeigt sofort die **Differenz zum Soll**: „Kasse stimmt“, „Überschuss“ oder „Fehlbetrag“ (rot). Mit „Kassensturz speichern“ wird die Zählung samt Uhrzeit und Bemerkung (zum Beispiel „Mittag“) im **Kassensturz-Protokoll** gespeichert. Ein Kassensturz lässt sich nicht löschen. **Empfehlung:** Je ein Kassensturz mittags und am Ende jedes Tages.
 
-Rabattzeilen zählen nicht als Produkt (kein Zähler, nicht in der Bestellung/Küche).
+### 4.3 Tagesabschluss mit verkauften Produkten
 
-## 5k. Wartezeiten und Andrang
+Verwaltung → Karte **„Tagesabschluss“** (oder nach dem Kassensturz die Taste **„Tagesabschluss …“**).
+- Das Fenster zeigt für den gewählten **Tag**: Bons (Nr. von bis, Stornos), Umsatz bar und PayPal, Spenden, Ausgaben und **alle verkauften Produkte je Sparte** mit Anzahl und Betrag (bei konfigurierten Produkten mit „davon 2 × ohne Salat“). Rabatte, Gratis und Pfand stehen extra, sodass die Summe wieder den Umsatz ergibt. Darunter der Kassensturz des Tages (Soll/Ist), falls erfasst.
+- **„Vorschau (PDF)“** erzeugt den Bericht, ohne ihn festzuschreiben.
+- **„Abschluss festschreiben (Nr. N)“** vergibt eine **fortlaufende Nummer**, speichert den Abschluss unveränderlich (er steht in der Liste und im Änderungsprotokoll) und erzeugt das PDF mit Unterschriftszeilen. Alte Abschlüsse lassen sich jederzeit mit **„PDF“** noch einmal ausgeben, sie ändern sich nicht.
+- **Empfehlung:** Jeden Verkaufstag mit Kassensturz beenden, dann den Abschluss festschreiben, das PDF und die Sicherung an die Verwaltung der Kirchengemeinde geben.
 
-Verwaltung → Karte **„Wartezeiten“** und **„Andrang nach Uhrzeit“**.
-- **Bestellung → fertig:** Zeit von der Buchung bis „Fertig“ im Bestellstatus, als Durchschnitt (Ø) und längste Zeit, für alle Sparten zusammen und je Sparte.
-- **Bestellung → Ausgabe:** Zeit von der Buchung bis die Bestellung als „abgeholt“ gilt. So siehst du, wie lange ein Gast insgesamt wartet.
-- Gemessen wird **nur**, was im Bestellstatus (auch auf dem zweiten Monitor-Fenster oder im Reiter „Bestellungen“) angetippt wird. Wer „Fertig“ oder „abgeholt“ nicht antippt, fließt nicht ein. „Rückgängig“ nimmt die Zeit wieder heraus, stornierte Buchungen zählen nicht. Die Zeiten bleiben gespeichert, auch wenn die Bestellanzeige geleert wird, und stehen in der Sicherung, der CSV-Datei und dem Kassenbericht.
-- **Andrang:** Die Balken zeigen die Zahl der Buchungen je **halbe Stunde** (alle Tage zusammen, ohne Spenden und Stornos). Die stärkste Zeit ist rot markiert und steht im Text darüber.
+### 4.4 Kassenbericht
 
-## 5l. Zahlenfelder: Taste C
+**„Kassenbericht (PDF)“ / „Kassenbericht drucken“:** Der Bericht (DIN A4) enthält Anfangsbestand, Einnahmen, Spenden, Einlagen und Entnahmen, den Soll-Bestand, das Zählprotokoll mit Differenz, die Umsätze je Stand, die **Liste der verkauften Produkte**, die Aufteilung Bar/PayPal, die Mehrwertsteuer (wenn der Rechner an ist), Ausgaben, Wartezeiten und Andrang, Stornos, Pfand-Auszahlungen sowie Zeilen für **Unterschrift und Prüfung**. Direkt nach dem Speichern eines Kassensturzes gibt es die Tasten im Fenster; später steht in der Liste bei jedem Kassensturz eine Taste „Bericht“. Kassensturz-Protokoll, Einlagen und Entnahmen stehen auch in der CSV-Datei und in der Sicherung.
 
-An den Ziffernblöcken (Bezahlen, Spende, Nummer des Märkchens) löscht **„C“** den ganzen Wert auf einmal. Das ⌫ löscht wie bisher nur die letzte Stelle.
+### 4.5 Zahlen speichern (CSV)
 
-## 5m. Bestellnummer nachträglich ändern
+Verwaltung → Karte „Datensicherung“ → **„Zahlen speichern (Datei)“**. Es entsteht eine CSV-Datei (öffnet sich in Excel, Numbers, Google Tabellen).
+- **iPad:** Das Teilen-Menü öffnet sich → **„In Dateien sichern“** oder per AirDrop/Mail senden. **Android:** Die Datei wird heruntergeladen (Ordner „Downloads“).
+- Inhalt: Anzahl und Umsatz je Produkt, Summen je Stand, Gesamtsumme, Zahlarten (Bar/PayPal), MwSt. (wenn eingeschaltet), Ausgaben, Wartezeiten, Andrang und die Liste aller Buchungen.
+- **Empfehlung:** Speichere die Zahlen **am Ende jedes Markttags** und schicke dir die Datei selbst zu.
 
-- **Im Reiter „Bestellungen“:** Bei einer offenen Bestellung auf **„Nr. ändern“** tippen, die neue Nummer eintippen, „Ändern“. Die Nummer ändert sich in der Bestellung, in der Buchung und im Bestellstatus.
-- **In der Verwaltung:** In der Buchungsliste hat jede Buchung mit Nummer die Taste **„Nr. ändern“**.
-- Die Nummer 0 und eine Nummer, die gerade bei einer anderen offenen oder abholbereiten Bestellung vergeben ist, sind gesperrt. Die eigene Nummer bleibt erlaubt. Eine schon ausgegebene (abgeholte) Nummer ist wieder frei.
-
-## 5n. Gesamtauswertung mehrerer Kassen
+### 4.6 Gesamtauswertung mehrerer Kassen
 
 Verwaltung → Karte **„Gesamtauswertung mehrerer Kassen“**. So rechnest du die Zahlen von mehreren Kassen (zum Beispiel drei iPads) zusammen:
-1. Auf **jeder Kasse** unter „Datensicherung“ → **„Zahlen speichern (Datei)“** die CSV-Datei erzeugen und aufs iPad (Dateien) oder per Teilen-Menü an die Kasse bringen, auf der du auswertest (zum Beispiel per AirDrop oder Mail).
+1. Auf **jeder Kasse** die CSV-Datei erzeugen (4.5) und an die Kasse bringen, auf der du auswertest (zum Beispiel per AirDrop oder Mail).
 2. Auf dieser Kasse **„CSV-Dateien laden …“** und alle Dateien auswählen (auch mehrere auf einmal; auch die der eigenen Kasse).
 3. Die Karte zeigt sofort: Umsatz (bar, PayPal), Spenden, Ausgaben, Gewinn/Verlust, Kosten und Umsatz je Produkt, je Sparte, die meistverkauften Produkte und die stärkste Zeit.
 4. **„Gesamtauswertung (CSV)“** und **„Gesamtauswertung (PDF)“** speichern das Ergebnis mit allen Produkten, Ausgaben, Wartezeiten (gewichteter Durchschnitt) und dem Andrang je halbe Stunde.
 
-Wichtig: Dieselbe Datei wird nicht doppelt gezählt. Laden Sie von einer Kasse zwei Dateien (zum Beispiel mittags und abends), zählen die Buchungen doppelt: die Karte weist dann auf „möglicherweise doppelt“ hin; entfernen Sie die ältere Datei mit „Entfernen“. Stornierte Buchungen und Spenden zählen nicht zum Umsatz. Die Daten der eigenen Kasse werden nicht verändert; die geladenen Dateien bleiben bis zum „Entfernen“ gespeichert, sind aber nicht in der Sicherung.
+Dieselbe Datei wird nicht doppelt gezählt. Lädst du von einer Kasse zwei Dateien (zum Beispiel mittags und abends), zählen die Buchungen doppelt: Die Karte weist dann auf „möglicherweise doppelt“ hin; entferne die ältere Datei mit „Entfernen“. Stornierte Buchungen und Spenden zählen nicht zum Umsatz. Die Daten der eigenen Kasse werden nicht verändert; die geladenen Dateien bleiben bis zum „Entfernen“ gespeichert, sind aber nicht in der Sicherung.
 
-## 5o. Stromsparen
+---
 
-Verwaltung → Karte **„Stromsparen“**.
+## 5. Verwaltung (nur mit Passwort)
+
+**Öffnen:** Titel oben links 5-mal schnell antippen (oder 1,5 s halten) → Passwort eingeben. Mit **Fertig** oben rechts geht es zurück zur Kasse. Oben in der Verwaltung führt eine **Sprungleiste** (Kasse, Umsatz, Abschluss, Ausgaben, Zeiten, Gesamt, Finanzamt, Buchungen, Bestellungen, Töne, Design, Strom, Speichern, Sicherung) direkt zum Abschnitt.
+
+### 5.1 Zwischenstand und Buchungen
+
+- **Zwischenstand dieses Geräts:** Einnahmen je Stand und insgesamt, Anzahl Buchungen und Artikel, aufgeteilt nach Bar und PayPal.
+- **Buchungen:** alle Bons mit Nummer, Uhrzeit, Artikeln, Zahlart sowie gegebenem Geld und Rückgeld.
+  - **Stornieren:** falsche Buchung rückgängig machen (mit Rückfrage). Stornierte Buchungen zählen nicht mehr in die Einnahmen. Mit **„Storno aufheben“** gilt sie wieder. Ein Storno ändert nur die Zahlen in der App; **eine PayPal-Rückzahlung musst du selbst in PayPal machen.**
+  - **Nr. ändern:** ändert die Bestellnummer (siehe 3.1).
+
+### 5.2 Ausgaben und Ergebnis (Kostenrechnung)
+
+Karte **„Ausgaben und Ergebnis“**: Einnahmen (ohne Spenden, ohne Storno), die erfassten Ausgaben und das **Ergebnis** (Gewinn oder Verlust; mit Spenden steht daneben das Ergebnis mit Spenden).
+- **Ausgabe erfassen …:** Betrag, Bezeichnung (zum Beispiel „Einkauf Metro“) und die Sparte, der die Ausgabe gehört (oder „Allgemein“). Sind Ausgaben Sparten zugeordnet, zeigt die Karte je Sparte Einnahmen − Ausgaben.
+- **Aus der Kasse bezahlt:** Der Schalter bucht zusätzlich eine Entnahme, damit der Kassenstand stimmt.
+- **Stornieren / Aufheben:** Eine Ausgabe lässt sich stornieren (und wieder aufheben); die Entnahme folgt automatisch.
+- **Kosten je Produkt:** Die Karte rechnet die Ausgaben auf die Zahl der verkauften Produkte um (ohne Pfand und Stornos; Gratis-Produkte zählen mit) und zeigt auch Einnahmen und Gewinn je Produkt. Je Sparte steht die Zahl der Produkte und die Kosten je Produkt, soweit die Ausgaben der Sparte zugeordnet sind (allgemeine Ausgaben werden nicht aufgeteilt).
+- Ausgaben stehen auch in der CSV-Datei, im Kassenbericht und in der Sicherung.
+
+### 5.3 Wartezeiten und Andrang
+
+Karten **„Wartezeiten“** und **„Andrang nach Uhrzeit“**:
+- **Bestellung → fertig** und **Bestellung → Ausgabe:** Zeit von der Buchung bis „Fertig“ bzw. bis „abgeholt“, als Durchschnitt (Ø) und längste Zeit, für alle Sparten und je Sparte.
+- Gemessen wird **nur**, was im Bestellstatus (Reiter, Anzeige, zweites Fenster) angetippt wird. Wer „Fertig“ oder „abgeholt“ nicht antippt, fließt nicht ein. „Rückgängig“ nimmt die Zeit wieder heraus, stornierte Buchungen zählen nicht. Die Zeiten bleiben gespeichert, auch wenn die Bestellanzeige geleert wird.
+- **Andrang:** Die Balken zeigen die Buchungen je **halbe Stunde** (alle Tage zusammen, ohne Spenden und Stornos). Die stärkste Zeit ist rot markiert.
+
+### 5.4 Einstellungen
+
+| Was | Wo / wie |
+|---|---|
+| **Mehrwertsteuer-Rechner** an/aus | Schalter oben. Aus = nirgends MwSt. zu sehen. An = MwSt. am Bon, in der Verwaltung und in der Datei. Die Preise gelten als **Brutto**, die MwSt. wird herausgerechnet. |
+| **Spende bei Barzahlung** | Schalter; die Spende beim Bezahlen lässt sich ein- oder ausschalten. |
+| **PayPal-Link** | „PayPal-Link festlegen“, z. B. `https://paypal.me/DeinName`. Bei paypal.me trägt die App den Betrag automatisch in den QR-Code ein. „PayPal-Link entfernen“ löscht ihn wieder. Probleme: Abschnitt 10. |
+| **Bons (PDF & Druck)** | Schalter, „QR-Code / E-Mail nach dem Verbuchen“ und „Bon-Kopf und Fußzeile festlegen“ (siehe 2.8). |
+| **Design** | siehe 5.5 |
+| **Stromsparen** | siehe 5.6 |
+| **Töne** | siehe 3.6 |
+| **Bestellungen und Küchenanzeige** | Küchenanzeige ein/aus, Bestellnummer (automatisch oder von Hand), Schalter je Sparte, Nummern zurücksetzen, Anzeige leeren. |
+| **Stand dieses Geräts** | Tablet auf einen Stand festlegen (siehe 1). |
+| **Datensicherung** | Zahlen speichern, Sicherung speichern/wiederherstellen (siehe 7). |
+| **Passwort ändern** | Neues Passwort festlegen (erzeugt auch einen neuen Wiederherstellungscode). |
+| **Sortiment auf Standard zurücksetzen** | Stellt das ursprüngliche Sortiment wieder her. Gebuchte Verkäufe bleiben erhalten. |
+| **Alle Buchungen auf diesem Gerät löschen** | Löscht alle Buchungen. Gibt es neue Buchungen seit der letzten Sicherung, fragt die Kasse vorher nach einer Sicherung; sie legt außerdem einen internen Stand an und schreibt es ins Änderungsprotokoll. „Gelöschte Buchungen wiederherstellen“ holt sie zurück, solange du nicht erneut löschst. Steuerlich sollen Aufzeichnungen **storniert, nicht gelöscht** werden (Abschnitt 8). |
+
+### 5.5 Design
+
+Verwaltung → **„Design“**. Alles wirkt sofort, auch auf der Bestellanzeige.
+- **Thema:** **Logo-Lila** (Standard), **Weihnachten 🎄** (Lichterkette oben, Weihnachtsmütze auf dem Logo, Creme-Hintergrund bzw. im Dunkelmodus schwarz mit festlichen Kacheln in Rot, Grün, Gold und Tannengrün, Schneefall, unten ein Schneehaufen mit kleinem Weihnachtsmarkt) oder **Klassisch (Blau)**.
+- **Darstellung:** Automatisch (wie das Tablet), **Immer hell** (draußen in der Sonne oft besser lesbar) oder **Immer dunkel**.
+- **Farbe der Knöpfe:** „Automatisch“, fünf Farben oder **eigene Farbe**. Die Schrift wird automatisch schwarz oder weiß, damit sie lesbar bleibt.
+- **Logo im Hintergrund:** Aus, Dezent oder Deutlich.
+- **Schneefall:** nur im Weihnachtsdesign, ein-/ausschaltbar; blockiert keine Berührung. Bei der Tablet-Einstellung „Bewegung reduzieren“ gibt es keinen Schnee.
+- **Design zurücksetzen** stellt Logo-Lila, Automatisch und Logo dezent wieder her. Das Design gilt für dieses Tablet und steht in der Sicherung.
+
+### 5.6 Stromsparen
+
+Karte **„Stromsparen“**:
 - **Stromsparmodus:** schaltet Animationen (Schnee, Lichterkette, Effekte) und die Bildschirm-Hintergründe (Logo, Weihnachtsmarkt) ab; die Bestellanzeige aktualisiert seltener.
 - **Bildschirm ausschalten lassen:** Die Kasse hält den Bildschirm sonst immer an. Hier darf er nach 5, 10 oder 20 Minuten ohne Berührung ausgehen; ein Tipp weckt ihn wieder. Die Bestellanzeige auf einem Monitor bleibt an.
-- **Immer aktiv:** Die Töne halten die Audio-Technik des iPads nur für den Moment des Signals wach (außer im Modus „Dauerhaft bereit“), und die Seiten arbeiten nur, solange sie sichtbar sind.
-- **Tipps für das iPad:** Helligkeit herunter, **Dunkelmodus** (Verwaltung → Design), **Stromsparmodus von iPadOS** einschalten (Einstellungen → Batterie), WLAN/Bluetooth abschalten, wenn nicht gebraucht (die Kasse läuft ohne Internet; dazu das iPad **vor dem Markt einmal mit Netz öffnen**), und ein Ladegerät oder eine Powerbank am Stand.
+- **Immer aktiv:** Die Töne halten die Audio-Technik nur für den Moment des Signals wach (außer im Modus „Dauerhaft bereit“), und die Seiten arbeiten nur, solange sie sichtbar sind.
+- **Tipps für das iPad:** Helligkeit herunter, **Dunkelmodus**, **Stromsparmodus von iPadOS** (Einstellungen → Batterie), WLAN/Bluetooth abschalten, wenn nicht gebraucht (die Kasse läuft ohne Internet; vorher **einmal mit Netz öffnen**), und ein Ladegerät oder eine Powerbank am Stand.
 
-## 5p. Schneller arbeiten (Abkürzungen)
+---
 
-- **Nummer des Märkchens:** Das Nummernfenster schlägt oben **„Nummer 8 verwenden“** vor (zuletzt vergebene Nummer + 1, belegte werden übersprungen). Ein Tipp bucht. Andere Nummer: einfach eintippen. Ist die Nummer noch bei einer offenen Bestellung eingetragen, die schon ausgegeben wurde, hebt **„Bestellung … jetzt als abgeholt markieren“** die Sperre mit einem Tipp auf.
-- **Rabatt am Bon:** Namen des Artikels antippen → **Gratis**, **−10 %**, **−25 %**, **−50 %** oder **Kein Rabatt** mit einem Tipp. Eigene Werte weiter darunter.
-- **Wie zuletzt:** Ist der Bon leer, steht dort eine Taste **„Wie zuletzt: …“**, die die Artikel der letzten Buchung dieser Sparte mit einem Tipp noch einmal auf den Bon legt (gut für Gäste, die das Gleiche noch einmal nehmen).
-- **Nummernsuche:** Im Reiter „Bestellungen“ findet das Feld **„Nummer suchen“** offene und fertige Bestellungen zur eingetippten Zahl (auch Teile der Nummer).
-- **Sprungleiste in der Verwaltung:** Oben in der Verwaltung führen die Tasten Kasse, Umsatz, Ausgaben, Zeiten, Gesamt, Buchungen, Bestellungen, Töne, Design, Strom und Sicherung direkt zum Abschnitt.
-- **Passend bucht sofort:** Im Zahlungsfenster verbucht **„Passend“** die Buchung gleich (genau bezahlt, kein Rückgeld). Das gilt nur, wenn nichts mehr fehlt: Ist vorher eine Spende eingetippt, bucht „Passend“ nicht von selbst. Bei Nummer von Hand folgt danach das Nummernfenster. Falls eine Buchung falsch war: in der Verwaltung stornieren.
-- **Taste C** löscht in allen Ziffernblöcken den ganzen Wert.
+## 6. Produkte, Preise und Masken einrichten
 
-## 5q. Tagesabschluss mit verkauften Produkten
+### 6.1 Bearbeitungsmodus: Produkte und Seiten ändern
 
-Verwaltung → Karte **„Tagesabschluss“** (oder nach dem Kassensturz die Taste **„Tagesabschluss …“**).
-- Das Fenster zeigt für den gewählten **Tag**: Bons (Nr. von bis, Stornos), Umsatz bar und PayPal, Spenden, Ausgaben und **alle verkauften Produkte je Sparte** mit Anzahl und Betrag. Rabatte, Gratis und Pfand stehen extra, sodass die Summe wieder den Umsatz ergibt. Darunter der Kassensturz des Tages (Soll/Ist), falls erfasst.
-- **„Vorschau (PDF)“** erzeugt den Bericht, ohne ihn festzuschreiben.
-- **„Abschluss festschreiben (Nr. N)“** vergibt eine **fortlaufende Nummer**, speichert den Abschluss unveränderlich (er steht in der Liste und im Änderungsprotokoll) und erzeugt das PDF mit Unterschriftszeilen. Alte Abschlüsse lassen sich jederzeit mit **„PDF“** noch einmal ausgeben, sie ändern sich nicht.
-- Empfehlung: Jeden Verkaufstag mit **Kassensturz** beenden, dann den Abschluss festschreiben, das PDF und die Sicherung an die Verwaltung der Kirchengemeinde geben.
-- Auch der **Kassenbericht** enthält jetzt die Liste der verkauften Produkte.
+Verwaltung → **„Bearbeitungsmodus (Produkte & Seiten)“**. Oben erscheint ein orangefarbener Balken, und der Bon ist ausgeblendet. Mit **Fertig** beendest du den Modus.
+- **Produkt ändern:** Kachel antippen → Name, Zusatz (z. B. „0,5 l“), **Preis**, Unterkategorie und **MwSt.-Satz** (0 / 7 / 19 %), Mengenrabatt, Optionen und Notiz ändern → Speichern. Dort kannst du es auch **löschen**. Ein Produkt in eine andere Unterkategorie verschieben: im Dialog die Unterkategorie wechseln.
+- **Produkt hinzufügen:** In der Unterkategorie auf **„＋ Produkt“** tippen.
+- **Unterkategorie** (z. B. „Getränke“): hinzufügen mit „＋ Unterkategorie hinzufügen“. An jeder Überschrift kannst du sie **umbenennen**, **löschen** und mit **↑ ↓** verschieben.
+- **Seite (Hauptkategorie):** Mit **＋** in der Leiste oben legst du eine neue Seite an. Die aktuelle Seite kannst du **umbenennen** oder **löschen**. Die letzte Seite lässt sich nicht löschen. Mit **„Kürzel“** änderst du den Buchstaben der Bestellnummer.
 
-## 5r. Automatisches Speichern
+### 6.2 Masken: Zutaten, Auswahl und Notizen
 
-Verwaltung → Karte **„Automatisches Speichern“**.
-- **Interne Stände:** Nach jeder Änderung legt die Kasse selbst einen Stand im Browser ab (die letzten 20). Über **„Wiederherstellen“** holen Sie einen früheren Zustand zurück; der jetzige Stand wird vorher gesichert.
-- **Dauerhafter Speicher:** „Erlauben“ bittet den Browser, die Daten nicht von selbst zu löschen. Der Browser entscheidet; er kann die Bitte ablehnen.
-- **Speicherdatei (nur Chrome oder Edge am Computer):** Mit **„Speicherdatei wählen …“** wählen Sie einmal eine Datei und erlauben das Schreiben. Danach schreibt die Kasse bei jeder Änderung den kompletten Stand hinein (zum Beispiel in einen Cloud-Ordner). Läuft die Erlaubnis ab, erscheint ein Hinweis **„Erlauben“**.
-- **iPad und andere Browser ohne Dateizugriff:** Safari erlaubt Webseiten nicht, selbst Dateien zu speichern. Stattdessen erscheint eine **Erinnerung zum Sichern** („N Buchungen sind noch nicht gesichert“) mit **„Jetzt sichern“**: ein Tipp, dann „In Dateien sichern“. Die Zeit bis zur Erinnerung stellen Sie in der Karte ein.
-- Die Sicherung (JSON) enthält jetzt auch Tagesabschlüsse, Bestellungen und das Änderungsprotokoll.
-- **Absturz oder Neustart des Tablets:** Jede Buchung steht sofort im Speicher des Geräts; dabei geht nichts verloren. Zusätzlich legt die Kasse schon wenige Sekunden nach jeder Buchung oder Änderung einen eigenen Stand ab (die letzten 25, dazu ältere im 10-Minuten-Abstand). Sind die Daten später **gelöscht oder unlesbar**, erscheint beim Start der Hinweis **„Es gibt einen neueren gespeicherten Stand … Wiederherstellen“**. Ein unlesbarer Stand wird nicht überschrieben, sondern beiseite gelegt.
-- **Online-Sicherung (automatisch, auch auf dem iPad):** Die Kasse sendet nach jeder Änderung den kompletten Stand an eine Adresse, die Sie festlegen, zum Beispiel ein kleines Google-Script in Ihrem Drive. Einrichtung Schritt für Schritt: `docs/ONLINE-SICHERUNG.md`. Ohne Netz wird nachgeholt; ist die Adresse länger nicht erreichbar, erscheint ein Hinweis. Das ist der Weg, der Verlust oder Defekt des Tablets abdeckt, ohne dass jemand daran denken muss.
-- **„Dauerhafter Speicher“ lässt sich nicht erlauben?** Das entscheidet der **Browser**, nicht die Kasse, und eine gewählte Speicherdatei ändert nichts daran (sie ist ein eigener, zusätzlicher Schutz). Chrome und Edge sagen nur Ja, wenn die Kasse als **App installiert** ist (Taste „App installieren“ oder Adressleiste) oder ein Lesezeichen hat und regelmäßig genutzt wird. Safari auf dem iPad sagt im Browser meist Nein; Apps vom **Home-Bildschirm** räumt iPadOS nicht von selbst auf. Nach dem Tippen auf „Erlauben“ erklärt die Karte, was für Ihren Browser gilt.
+So wird zum Beispiel ein Burger „konfigurierbar“ (ohne Salat, mit Extra Käse, Soße zur Wahl, Notiz „gut durch“). Beim Produkt auf **„Optionen und Notiz einrichten …“** tippen:
+- **Gruppe** anlegen, Name eingeben, Art wählen: **An/aus** (Zutaten, die der Gast abwählen kann) oder **Eine Wahl** (genau eine, zum Beispiel Soße).
+- Je **Auswahl** Name, **Standard** (bei „An/aus“: ist von vornherein dabei; bei „Eine Wahl“: die Vorgabe) und optional ein **Aufpreis** in €.
+- **„Vorlage: Burger-Zutaten“** legt Salat, Tomate, Röstzwiebeln, Soße und „Extra Käse (+0,50 €)“ an, damit du nur noch ändern musst.
+- **„Notizfeld anbieten“** schaltet ein Freitextfeld ein, zum Beispiel für „kein Salat“.
+- Die Kachel zeigt danach **„⚙ konfigurierbar“**. Die Burger im Sortiment sind ab Werk **nicht** konfiguriert; das richtest du selbst ein.
+- Wie es beim Bestellen aussieht und was auf Bon, Bestellstatus und im Abschluss steht: Abschnitt 2.4.
 
-## 5s. Finanzamt und Prüfung
+### 6.3 Mengenrabatt
 
-Verwaltung → Karte **„Finanzamt und Prüfung“**. Ausführlich mit Quellen: `docs/FINANZAMT.md`.
-- **Wichtig:** Die Kasse hat **keine zertifizierte TSE** und ist keine zertifizierte Registrierkasse. Bitte vor dem Markt mit der Verwaltung der Kirchengemeinde klären, ob für das Fest eine offene Ladenkasse mit Tagesabschluss genügt oder eine zertifizierte Kasse nötig ist.
-- **Prüfliste:** zeigt mit ✓ und ✗, was noch fehlt (Bon-Kopf, Umsatzsteuer-Hinweis, Protokoll unverändert, Tagesabschluss und Kassensturz für heute, Sicherung).
-- **Änderungsprotokoll:** Jede Buchung und jede Änderung (Storno, Nummer ändern, Preise, Ausgaben, Kassensturz, Abschluss, Sicherung, Einstellungen, Passwort) wird mit Zeit und Prüfsumme verkettet gespeichert und nicht verändert. **„Protokoll prüfen“** meldet, ob alles lückenlos und unverändert ist, oder den ersten fehlerhaften Eintrag. Das Protokoll lässt sich als CSV speichern; die Prüfsumme des Protokolls steht auch im Tagesabschluss.
-- **Einzelaufzeichnungen (CSV):** eine Zeile je Position jeder Buchung (Bon, Zeit, Sparte, Artikel, Menge, Preis, MwSt, Zahlart, Status) für die Prüfung.
-- **Verfahrensdokumentation (PDF):** Vorlage mit den Daten dieser Kasse, von der verantwortlichen Person zu prüfen und zu unterschreiben.
-- **Bon:** Im Bon-Kopf stehen Name und Anschrift; für die Umsatzsteuer schalten Sie den MwSt-Rechner ein oder tragen im Feld „Steuernummer oder Hinweis zur Umsatzsteuer“ einen Hinweis ein.
-- **Nicht löschen:** Fehlbuchungen werden **storniert**, nicht gelöscht. „Alle Buchungen löschen“ fragt vorher nach einer Sicherung und wird protokolliert.
-- **Aufbewahrung:** Tagesabschlüsse, Sicherungsdateien und Verfahrensdokumentation gehören an einen sicheren Ort der Verwaltung und sind je nach Unterlage 8 bis 10 Jahre aufzubewahren (bitte mit der Verwaltung klären).
+Beim Produkt **„Mengenrabatt ab (Stück)“** und **„Stückpreis ab dieser Menge“** eintragen, zum Beispiel ab 3 Stück 2,50 € statt 3,00 €. Die Kachel zeigt „ab 3 Stück 2,50 €“. Ab dieser Menge rechnet die Kasse alle Stücke dieses Artikels zum Mengenpreis und zeigt die Ersparnis als Zeile „Mengenrabatt“. Der Stückpreis muss unter dem normalen Preis liegen. Mengenrabatt und Rabatt am Bon lassen sich kombinieren (erst Menge, dann Rabatt); für konfigurierte Zeilen gilt der Mengenrabatt nicht.
 
-## 5t. Produktmasken: konfigurieren und Notizen
+### 6.4 Gut zu wissen
 
-So kann zum Beispiel ein Burger „konfiguriert“ werden (ohne Salat, mit Extra Käse, Soße zur Wahl, Notiz „gut durch“).
-- **Einrichten:** Bearbeitungsmodus → Produkt antippen → **„Optionen und Notiz einrichten …“**. Dort:
-  - **Gruppe** anlegen, Name eingeben, Art wählen: **An/aus** (Zutaten, die der Gast abwählen kann) oder **Eine Wahl** (genau eine, zum Beispiel Soße).
-  - Je **Auswahl** Name, **Standard** (bei „An/aus“: ist von vornherein dabei; bei „Eine Wahl“: die Vorgabe) und optional ein **Aufpreis** in €.
-  - **„Vorlage: Burger-Zutaten“** legt Salat, Tomate, Röstzwiebeln, Soße und „Extra Käse (+0,50 €)“ an, damit Sie nur noch ändern müssen.
-  - **„Notizfeld anbieten“** schaltet ein Freitextfeld ein, zum Beispiel für „kein Salat“.
-- **Bestellen:** Kacheln mit der Markierung **„⚙ konfigurierbar“** öffnen beim Antippen eine **Maske**. Vorgewählt ist der Standard; Zutaten werden zum Abwählen angetippt, ein Aufpreis steht an der Auswahl und im Preis der Taste. **„Hinzufügen · Preis“** legt die Zeile auf den Bon. Ohne Änderung ist es die normale Zeile.
-- **Bon, Küche, Abschluss:** Jede abweichende Auswahl ist eine **eigene Zeile** mit klarem Text, zum Beispiel „Burger – ohne Salat, mit Extra Käse, Notiz: gut durch“. Dieser Text steht auch im **Bestellstatus** (Küche), auf dem Bon und in der Buchung. Gleiche Auswahlen laufen in einer Zeile zusammen (Anzahl). Auswertungen zählen alles beim Grundprodukt („3 × Burger“); der **Tagesabschluss** zeigt darunter „davon 2 × ohne Salat“.
-- **Minus** an der Kachel nimmt die zuletzt gewählte Zeile dieses Produkts weg; an jeder Bon-Zeile gibt es wie immer ein eigenes Minus.
-- Rabatt, Gratis und „Wie zuletzt“ funktionieren auch bei konfigurierten Zeilen. Mengenrabatt gilt nur für das normale Produkt.
+- Schon gebuchte Verkäufe behalten **Name und Preis von damals**. Eine Preisänderung oder das Löschen ändert die alten Buchungen und Einnahmen nicht. Alle Produktänderungen stehen im Änderungsprotokoll.
+- Änderungen am Sortiment gelten **nur auf diesem Tablet**. Soll auf allen Tablets dasselbe stehen, musst du es dort jeweils einzeln ändern.
+- Neue Seiten haben keinen kurzen Link wie `#burger`. Öffne sie am Tablet und lass sie ausgewählt.
+- **Steuersätze:** Voreingestellt sind Crêpes und Burger 7 %, Spezi und Karten 19 %. Das sind nur Vorschläge. Prüfe selbst, was für euren Stand gilt (z. B. Verein, Kleinunternehmer, Verzehr vor Ort oder zum Mitnehmen).
 
-## 5d. Kassensturz und Kassenbericht
+---
 
-Verwaltung → Block **„Kassenstand (Bargeld)“**. Dort steht, was rechnerisch in der Kasse sein müsste: Anfangsbestand + Barverkäufe + Spenden + Einlagen − Entnahmen. PayPal ist nicht enthalten.
+## 7. Daten sichern und wiederherstellen
 
-- **Einlage / Entnahme …:** Wenn du Wechselgeld nachlegst oder Geld aus der Kasse nimmst (zur Bank, in den Tresor), buchst du das hier mit Betrag und Bemerkung. Sonst stimmt der Kassenstand nicht mehr. Ein Fehler lässt sich mit „Stornieren“ zurücknehmen.
-- **Kassensturz …:** Du zählst das Bargeld und trägst die **Stückzahlen** je Schein und Münze ein (mit „+“ und „−“ oder direkt). Die App rechnet die Summe aus und zeigt sofort die **Differenz zum Soll**: „Kasse stimmt“, „Überschuss“ oder „Fehlbetrag“ (rot). Mit „Kassensturz speichern“ wird die Zählung samt Uhrzeit und Bemerkung (zum Beispiel „Mittag“) im **Kassensturz-Protokoll** gespeichert. Ein Kassensturz lässt sich nicht löschen.
-- **Kassenbericht (PDF) / Kassenbericht drucken:** Der Bericht (DIN A4) enthält Anfangsbestand, Einnahmen, Spenden, Einlagen und Entnahmen, den Soll-Bestand, das Zählprotokoll mit Differenz, die Umsätze je Stand, die Aufteilung Bar/PayPal, die Mehrwertsteuer (wenn der Rechner an ist), Stornos, Pfand-Auszahlungen sowie Zeilen für **Unterschrift und Prüfung**. Direkt nach dem Speichern eines Kassensturzes gibt es die Tasten im Fenster. Später steht in der Liste bei jedem Kassensturz eine Taste „Bericht“.
-- Das Protokoll, Einlagen und Entnahmen stehen auch in der **CSV-Datei** und in der **Sicherung**.
-- **Empfehlung:** Je ein Kassensturz mittags und am Ende jedes Tages. Den Bericht ausdrucken und unterschreiben oder als PDF zu den Unterlagen legen.
+Die Kasse schützt die Daten in mehreren Stufen. Verwaltung → Karte **„Automatisches Speichern“** zeigt den Stand.
 
-## 5c. Tablet auf einen Stand festlegen
+### 7.1 Was automatisch passiert (Absturz, Neustart)
 
-Verwaltung → **„Stand dieses Geräts“** → „Nur Crêpes“ / „Nur Burger & Spezi“ / „Nur Karten“. Dann verschwinden die Reiter oben, und am Stand kann nicht aus Versehen eine andere Seite geöffnet werden. Auch ein Link mit `#burger` oder ein Neustart ändert daran nichts. Die Verwaltung und der Bearbeitungsmodus bleiben über den Titel erreichbar. Zurück: „Alle Seiten (Reiter sichtbar)“.
+Jede Buchung steht **sofort** im Speicher des Geräts: Ein Absturz oder Neustart des Tablets verliert nichts. Zusätzlich legt die Kasse **schon wenige Sekunden** nach jeder Buchung oder Änderung einen eigenen Stand ab (die letzten 25, dazu ältere im 10-Minuten-Abstand). Sind die Daten später **gelöscht oder unlesbar**, erscheint beim Start der Hinweis **„Es gibt einen neueren gespeicherten Stand … Wiederherstellen“**. Ein unlesbarer Stand wird nicht überschrieben, sondern beiseite gelegt. In der Karte steht die Liste der Stände mit **„Wiederherstellen“**; der jetzige Stand wird vorher gesichert.
 
-## 5b. Bon für den Kunden: QR-Code und E-Mail
+Gegen **Verlust oder Defekt des Tablets** und gelöschte Browserdaten helfen nur Kopien außerhalb des Geräts (7.2 bis 7.5).
 
-**Wenn eingeschaltet** (Verwaltung → „Bons (PDF & Druck)“ → Schalter **„QR-Code / E-Mail nach dem Verbuchen“**), öffnet sich nach jedem Verbuchen sofort ein Fenster:
-- **QR-Code:** Der Kunde scannt ihn mit der Handy-Kamera und sieht seinen Bon online (Seite `bon.html`). Dort kann er ihn als PDF speichern oder drucken. Der Bon steckt komprimiert im Link, **auf unserem Server liegt nichts**. Das Handy des Kunden braucht Internet, das Tablet nicht, um den Code anzuzeigen.
-- **E-Mail:** Du tippst die Adresse des Kunden ein und tippst „E-Mail vorbereiten“. Das **Mail-Programm des Tablets** öffnet sich mit fertigem Entwurf (Adresse, Betreff, Bon-Text, Link). Du tippst dort auf „Senden“. Dafür muss im Mail-Programm des Tablets das Postfach der Gemeinde eingerichtet sein. Die App verschickt nichts selbst. Die Adresse des Kunden wird **nicht gespeichert**.
-- **„Fertig – nächster Kunde“** schließt das Fenster. Daneben stehen „PDF“ und „Drucken“.
+### 7.2 Online-Sicherung (automatisch, auch auf dem iPad)
 
-**Wenn ausgeschaltet:** Der Bon wird trotzdem erzeugt wie bisher. Unten erscheint nach dem Verbuchen kurz die Leiste mit **„QR / Mail“, „PDF“ und „Drucken“**, und in der Verwaltung hat jede Buchung dieselben drei Tasten. So öffnest du den Bon nur bei Bedarf.
+Die Kasse sendet nach jeder Änderung den kompletten Stand an eine **Adresse, die du selbst festlegst**, zum Beispiel ein kleines Google-Script in deinem Drive. Einrichtung Schritt für Schritt: **Anleitung „Online-Sicherung“** (`docs/ONLINE-SICHERUNG.md`). In der Karte trägst du **Name dieses Geräts**, **Adresse** und **Schlüssel** ein; **„Jetzt senden“** testet. Der Status steht daneben (bestätigt, gesendet ohne Bestätigung, offline, Fehler). Ohne Netz wird nachgeholt; ist die Adresse länger nicht erreichbar, erscheint ein Hinweis mit „Erneut senden“. Das Script ist nur mit einer Nachbildung getestet, nicht mit einem echten Google-Konto: bitte vor dem Markt einmal durchspielen.
 
-Hinweis: Der Online-Bon zeigt den Stand beim Verbuchen. Wird die Buchung später storniert, ändert sich der schon verschickte Bon nicht.
+### 7.3 Speicherdatei (nur Chrome oder Edge am Computer)
 
-## 5a. Datensicherung (Datei zum Wiederherstellen)
+Mit **„Speicherdatei wählen …“** wählst du einmal eine Datei und erlaubst das Schreiben. Danach schreibt die Kasse bei jeder Änderung den kompletten Stand hinein (zum Beispiel in einen Cloud-Ordner). Läuft die Erlaubnis ab, erscheint ein Hinweis **„Erlauben“**. Das ist unabhängig vom „dauerhaften Speicher“.
+
+### 7.4 Erinnerung zum Sichern (iPad und andere Browser ohne Dateizugriff)
+
+Safari erlaubt Webseiten nicht, selbst Dateien zu speichern. Stattdessen erscheint eine **Erinnerung** („N Buchungen sind noch nicht gesichert“) mit **„Jetzt sichern“**: ein Tipp, dann „In Dateien sichern“. Die Zeit bis zur Erinnerung stellst du in der Karte ein (Aus, 15, 30, 60 Minuten).
+
+### 7.5 Sicherungsdatei von Hand und Wiederherstellen
 
 Verwaltung → **„Datensicherung“**:
-- **Sicherung speichern (Datei):** erzeugt eine `.json`-Datei mit allen Buchungen, dem Sortiment und den Einstellungen (ohne Passwort). Auf dem iPad kommt das Teilen-Menü (In Dateien sichern, AirDrop, Mail), auf Android wird die Datei heruntergeladen.
-- **Sicherung wiederherstellen …:** liest so eine Datei wieder ein, zum Beispiel auf einem Ersatztablet. Die aktuellen Daten des Geräts werden dabei ersetzt, das Passwort bleibt.
+- **Sicherung speichern (Datei):** erzeugt eine `.json`-Datei mit allen Buchungen, Bestellungen, Tagesabschlüssen, dem Änderungsprotokoll, dem Sortiment und den Einstellungen (ohne Passwort). Auf dem iPad kommt das Teilen-Menü, auf Android wird die Datei heruntergeladen.
+- **Sicherung wiederherstellen …:** liest so eine Datei ein, zum Beispiel auf einem Ersatztablet. Die aktuellen Daten des Geräts werden ersetzt (vorher wird der jetzige Stand intern gesichert), das Passwort bleibt.
 - Die App zeigt, wann die letzte Sicherung war und wie viele Buchungen seitdem dazugekommen sind.
 - **Empfehlung:** Sicherung mittags, abends und am Ende jedes Markttags, und die Datei an dich selbst schicken.
 
-## 6. Checkliste
+### 7.6 „Dauerhafter Speicher“ lässt sich nicht erlauben?
+
+Das entscheidet der **Browser**, nicht die Kasse, und eine gewählte Speicherdatei ändert nichts daran (sie ist ein eigener, zusätzlicher Schutz). Chrome und Edge sagen nur Ja, wenn die Kasse als **App installiert** ist (Taste „App installieren“ oder Adressleiste) oder ein Lesezeichen hat und regelmäßig genutzt wird. Safari auf dem iPad sagt im Browser meist Nein; Apps vom **Home-Bildschirm** räumt iPadOS nicht von selbst auf. Nach dem Tippen auf „Erlauben“ erklärt die Karte, was für deinen Browser gilt.
+
+---
+
+## 8. Finanzamt und Prüfung
+
+Verwaltung → Karte **„Finanzamt und Prüfung“**. Ausführlich mit Quellen und offenen Fragen: `docs/FINANZAMT.md`.
+
+- **Wichtig:** Die Kasse hat **keine zertifizierte TSE** und ist keine zertifizierte Registrierkasse. Bitte **vor dem Markt** mit der Verwaltung der Kirchengemeinde klären, ob für das Fest eine offene Ladenkasse mit Tagesabschluss genügt oder eine zertifizierte Kasse nötig ist. Das ist keine Steuerberatung.
+- **Prüfliste:** zeigt mit ✓ und ✗, was noch fehlt (Bon-Kopf, Umsatzsteuer-Hinweis, Protokoll unverändert, Tagesabschluss und Kassensturz für heute, Sicherung).
+- **Änderungsprotokoll:** Jede Buchung und jede Änderung (Storno, Nummer ändern, Preise, Ausgaben, Kassensturz, Abschluss, Sicherung, Einstellungen, Passwort) wird mit Zeit und Prüfsumme (SHA-256) verkettet gespeichert und nicht verändert. **„Protokoll prüfen“** meldet, ob alles lückenlos und unverändert ist, oder den ersten fehlerhaften Eintrag. Es lässt sich als CSV speichern; die Prüfsumme steht auch im Tagesabschluss. Das ist keine TSE und schützt nur vor unbemerkten Änderungen einzelner Einträge.
+- **Einzelaufzeichnungen (CSV):** eine Zeile je Position jeder Buchung (Bon, Zeit, Sparte, Artikel, Menge, Preis, MwSt, Zahlart, Status) für die Prüfung.
+- **Verfahrensdokumentation (PDF):** Vorlage mit den Daten dieser Kasse, von der verantwortlichen Person zu prüfen und zu unterschreiben.
+- **Bon:** Im Bon-Kopf stehen Name und Anschrift; für die Umsatzsteuer schaltest du den MwSt-Rechner ein oder trägst im Feld „Steuernummer oder Hinweis zur Umsatzsteuer“ einen Hinweis ein.
+- **Nicht löschen:** Fehlbuchungen werden **storniert**, nicht gelöscht.
+- **Aufbewahrung:** Tagesabschlüsse, Sicherungsdateien und Verfahrensdokumentation gehören an einen sicheren Ort der Verwaltung und sind je nach Unterlage 8 bis 10 Jahre aufzubewahren (bitte mit der Verwaltung klären).
+
+---
+
+## 9. Checkliste
 
 **Vor dem Markt (zu Hause, mit Internet):**
+- [ ] **TSE und offene Ladenkasse mit der Verwaltung der Kirchengemeinde geklärt** (Abschnitt 8)
 - [ ] App auf jedem Tablet über den Home-Bildschirm installiert und gestartet
 - [ ] Passwort festgelegt und notiert (nicht auf dem Tablet!)
-- [ ] Preise und Produkte stimmen (Bearbeitungsmodus)
+- [ ] Preise und Produkte stimmen; **Burger-Masken** eingerichtet und ausprobiert (Bearbeitungsmodus)
 - [ ] PayPal-Link hinterlegt; **Test-Bon mit PayPal**: QR-Code mit dem Handy scannen und prüfen, dass Betrag und Empfänger stimmen
-- [ ] MwSt.-Rechner nach Bedarf ein- oder ausgeschaltet; Steuersätze geprüft
-- [ ] Testbuchungen entfernt: Verwaltung → „Alle Buchungen auf diesem Gerät löschen“
-- [ ] Tablets geladen, Ladekabel oder Powerbank dabei, automatische Sperre auf „nie“ oder mindestens 5 Minuten
-- [ ] **Küchenanzeige** am Crêpes- und am Burger-Tablet einmal ausprobiert (Bestellung buchen, „Fertig“ drücken); Töne laut genug eingestellt, auch bei stummem Seitenschalter; zweites Fenster in Safari einmal ohne Internet getestet
+- [ ] MwSt.-Rechner nach Bedarf ein- oder ausgeschaltet; Steuersätze geprüft; **Bon-Kopf** (Name, Anschrift, Hinweis zur Umsatzsteuer) ausgefüllt; **Prüfliste** unter „Finanzamt und Prüfung“ ohne ✗
+- [ ] **Bestellnummer** (Märkchen oder automatisch) eingestellt; **Bestellstatus** am Crêpes- und am Burger-Tablet einmal ausprobiert (Bestellung buchen, „Fertig“, „abgeholt“); zweites Fenster in Safari einmal ohne Internet getestet
+- [ ] **Töne** laut genug, auch bei stummem Seitenschalter; Einstellung „Bei stummem iPad / Musik“ mit der Musik am Stand geprüft
+- [ ] **Online-Sicherung** eingerichtet und getestet (Datei kommt im Drive an) oder bewusst darauf verzichtet; **Wiederherstellen** einmal ausprobiert
+- [ ] **Probe-Tagesabschluss** mit einem Kassensturz und einem festgeschriebenen Abschluss; danach die Testbuchungen entfernen: Verwaltung → „Alle Buchungen auf diesem Gerät löschen“
+- [ ] Tablets geladen, Ladekabel oder Powerbank dabei; Stromsparmodus und Bildschirm-Einstellung festgelegt
 - [ ] **Geführter Zugriff** (iPad: Einstellungen → Bedienungshilfen) oder Bildschirmfixierung (Android) eingeschaltet
 - [ ] App einmal mit Internet gestartet und danach im **Flugmodus** getestet: Sie muss starten und einen Bon verbuchen können
 - [ ] Ersatztablet mit installierter App bereit; Sicherungsdatei zum Einspielen
@@ -337,15 +384,18 @@ Verwaltung → **„Datensicherung“**:
 - Bei Zweifeln zählt die Buchungsliste in der Verwaltung.
 - Falsch gebuchter Bon: in der Verwaltung stornieren und neu buchen.
 - PayPal: immer erst die Zahlung in der PayPal-App abwarten, dann verbuchen.
+- Kassensturz mittags; erscheint die Erinnerung zum Sichern, „Jetzt sichern“ tippen.
 
-**Nach dem Markt:**
-- [ ] Zahlen speichern und die Datei an dich senden
-- [ ] **Kassensturz** durchführen und **Kassenbericht** speichern oder ausdrucken (Abschnitt 5d)
+**Nach dem Markt (jeden Tag):**
+- [ ] **Kassensturz** durchführen
+- [ ] **Tagesabschluss festschreiben** und das PDF speichern; **Kassenbericht** speichern oder ausdrucken (Abschnitt 4)
+- [ ] **Zahlen speichern (CSV)** und **Sicherung speichern**, beides an dich senden und an die Verwaltung der Kirchengemeinde geben
+- [ ] Bei mehreren Kassen: **Gesamtauswertung** erzeugen (4.6)
 - [ ] PayPal-Eingänge mit der PayPal-Summe vergleichen
 
 ---
 
-## 6a. PayPal: Wenn der QR-Code nur die PayPal-Startseite öffnet
+## 10. PayPal: Wenn der QR-Code nur die Startseite öffnet
 
 1. **Nicht mit dem eigenen Konto scannen.** PayPal kann sich nicht selbst bezahlen. Teste mit dem Handy einer anderen Person, die mit einem anderen PayPal-Konto angemeldet ist.
 2. Verwaltung → PayPal → **„Inhalt des QR-Codes“** ausprobieren und jeweils mit „Link zum Testen öffnen“ prüfen:
@@ -355,34 +405,49 @@ Verwaltung → **„Datensicherung“**:
 3. Prüfe, ob der Link im **Browser** (ohne PayPal-App, abgemeldet) die PayPal.Me-Seite mit deinem Namen zeigt. Wenn nicht, stimmt der Link selbst nicht: PayPal-App → Profil → PayPal.Me.
 4. Als Notlösung kannst du den Link auch als Text vorlesen: `paypal.me/DeinName`.
 
-## 7. Worauf du achten solltest
+---
 
-- **Daten bleiben nur im Tablet.** Browserdaten oder Website-Daten löschen, die App vom Home-Bildschirm entfernen und neu anlegen oder das Tablet zurücksetzen löscht **alle Buchungen**. Speichere vorher die Zahlen.
-- **Immer die App vom Home-Bildschirm benutzen**, nicht den Browser oder ein privates Fenster. Dort ist der Speicher getrennt, und die Zähler würden „fehlen“.
+## 11. Worauf du achten solltest
+
+- **Daten bleiben im Tablet, Kopien außerhalb brauchen eine Einrichtung.** Browserdaten oder Website-Daten löschen, die App vom Home-Bildschirm entfernen und neu anlegen oder das Tablet zurücksetzen löscht **alle Buchungen**. Speichere vorher die Zahlen und richte die Online-Sicherung ein (7).
+- **Immer die App vom Home-Bildschirm benutzen**, nicht den Browser oder ein privates Fenster. Dort ist der Speicher getrennt, und die Zähler würden „fehlen“. (Ausnahme zweiter Monitor, siehe 3.4: dann Kasse und Anzeige beide in Safari.)
 - **Passwort vergessen:** Auf dem Passwort-Fenster gibt es „Passwort vergessen?“. Dort gibst du den Wiederherstellungscode ein und vergibst ein neues Passwort, ohne Daten zu verlieren. Ohne Code bleibt nur, die Daten des Tablets zu löschen, und dabei gehen die Buchungen verloren.
 - **Das Passwort ist ein Schutz gegen versehentliche Bedienung**, kein Schutz gegen jemanden, der sich technisch auskennt.
-- **Jedes Tablet zählt für sich.** Dieselben Produkte auf zwei Tablets bedeuten zwei getrennte Zählungen.
+- **Jedes Tablet zählt für sich.** Dieselben Produkte auf zwei Tablets bedeuten zwei getrennte Zählungen; die Gesamtauswertung (4.6) führt sie zusammen.
 - **Updates:** Neue Versionen werden beim Start der App mit Internet geladen. Steht die Versionsnummer oben rechts noch auf einer alten Nummer, schließe die App komplett (aus der App-Übersicht wegwischen) und öffne sie nach ein bis zwei Minuten erneut. Aktualisiere nicht mitten im Verkauf.
-- **Schnelles Tippen:** Der Verkauf zählt schon beim Berühren der Kachel. Doppeltipps zählen doppelt. Bei Fehltipp „−“ benutzen.
 - **PayPal:** Die App kann nicht prüfen, ob bezahlt wurde. Verbuche erst nach Eingang. Rückzahlungen musst du selbst in PayPal ausführen.
 - **iPad-Tipp:** Mit der Funktion **„Geführter Zugriff“** (Einstellungen → Bedienungshilfen) bleibt das iPad in der Kassen-App, und die Kunden kommen nicht an andere Apps.
 
 ---
 
-## 8. Kurzübersicht: Wo finde ich was?
+## 12. Kurzübersicht: Wo finde ich was?
 
 | Ich möchte … | Dann … |
 |---|---|
-| etwas verkaufen | Kachel antippen → Bezahlen → Verbuchen |
+| etwas verkaufen | Kachel antippen → Bezahlen → Verbuchen (bei „Passend“ ein Tipp weniger) |
 | Wechselgeld berechnen | Bezahlen → Bar → Betrag eingeben |
 | mit PayPal kassieren | Bezahlen → PayPal → QR-Code scannen lassen → „Zahlung erhalten“ |
+| einen Burger ohne Salat verkaufen | Burger-Kachel antippen → Salat abwählen → Hinzufügen |
+| eine Notiz zur Bestellung schreiben | Kachel mit „⚙ konfigurierbar“ → Notizfeld in der Maske |
+| etwas gratis abgeben oder Rabatt geben | Bon → Namen des Artikels antippen → Gratis oder Rabatt |
+| dieselbe Bestellung noch einmal buchen | Bei leerem Bon „Wie zuletzt“ antippen |
 | einen Fehltipp korrigieren | „−“ an Kachel oder Bon, oder „Bon leeren“ |
+| eine Bestellung als fertig oder abgeholt melden | „Bestellstatus“ oder Reiter „Bestellungen“ → Fertig, dann Nummer antippen |
+| eine Bestellnummer ändern | Reiter „Bestellungen“ → Nr. ändern |
 | eine gebuchte Bestellung rückgängig machen | Verwaltung → Buchungen → Stornieren |
 | die Einnahmen sehen | Verwaltung → Zwischenstand |
-| Produkte, Preise, Kategorien ändern | Verwaltung → Bearbeitungsmodus |
+| Ausgaben und Gewinn sehen | Verwaltung → Ausgaben und Ergebnis |
+| wissen, wann am meisten los war | Verwaltung → Andrang nach Uhrzeit |
+| wissen, wie lange Bestellungen dauern | Verwaltung → Wartezeiten |
+| Produkte, Preise, Masken ändern | Verwaltung → Bearbeitungsmodus |
+| den Tag abschließen | Kassensturz → Tagesabschluss festschreiben |
+| mehrere Kassen zusammenrechnen | Verwaltung → Gesamtauswertung (CSV-Dateien laden) |
+| Zahlen sichern | Verwaltung → Zahlen speichern (Datei) und Sicherung speichern |
+| nach einem Absturz Daten zurückholen | Hinweis beim Start „neuerer Stand“ → Wiederherstellen, oder Verwaltung → Automatisches Speichern |
+| den Stand automatisch ins Internet sichern | Verwaltung → Automatisches Speichern → Online-Sicherung |
 | MwSt. ein-/ausschalten | Verwaltung → Schalter „Mehrwertsteuer-Rechner“ |
 | den PayPal-Link ändern | Verwaltung → PayPal-Link festlegen |
-| Zahlen sichern | Verwaltung → Zahlen speichern (Datei) |
-| zurück auf null | Verwaltung → Alle Buchungen auf diesem Gerät löschen |
+| prüfen, ob für das Finanzamt alles stimmt | Verwaltung → Finanzamt und Prüfung → Prüfliste |
+| zurück auf null | Verwaltung → Alle Buchungen auf diesem Gerät löschen (erst sichern) |
 
 **Verwaltung öffnen:** Titel oben links **5-mal schnell antippen** oder **1,5 Sekunden gedrückt halten**.

@@ -1,23 +1,40 @@
 # Kasse – Weihnachtsmarkt
 
-Einfaches Kassensystem als installierbare Web-App (PWA) für iPad und Android-Tablets. Keine Abhängigkeiten zur Laufzeit, läuft offline.
+Kassensystem als installierbare Web-App (PWA) für iPad und Android-Tablets. Keine Abhängigkeiten zur Laufzeit, kein Server, läuft nach dem ersten Laden **offline**. Aktuelle Version: **v43**.
 
-Test- und Live-Version, Tests und Freigabe: siehe `ENTWICKLUNG.md`. Bedienung: `ANLEITUNG.md`. Verlauf: `CHANGELOG.md`. Finanzamt (Anforderungen, Recherche, offene Frage TSE): `FINANZAMT.md`.
+| Dokument | Inhalt |
+|---|---|
+| [`ANLEITUNG.md`](ANLEITUNG.md) | Bedienung für Standpersonal und Kassenführung, Checkliste. Auch als PDF: [`pdf/Anleitung-Kasse.pdf`](pdf/Anleitung-Kasse.pdf) |
+| [`ONLINE-SICHERUNG.md`](ONLINE-SICHERUNG.md) | Automatische Online-Sicherung einrichten (Google-Script im Drive). Auch als PDF: [`pdf/Online-Sicherung.pdf`](pdf/Online-Sicherung.pdf) |
+| [`FINANZAMT.md`](FINANZAMT.md) | Anforderungen des Finanzamts, Recherche mit Quellen, offene Frage TSE, was die App leistet |
+| [`ENTWICKLUNG.md`](ENTWICKLUNG.md) | Test- und Live-Version, Tests, Freigabe, Aufbau |
+| [`CHANGELOG.md`](CHANGELOG.md) | Änderungsverlauf v1 bis v43 |
 
-- Drei Seiten: **Crêpes**, **Burger & Spezi**, **Karten**. Kachel antippen = Artikel kommt auf den **Bon** (rechts).
-- **Bezahlen** → Wechselgeld-Rechner (Schnellwahl 5/10/20/50/100 €, „Passend“, Ziffernblock) → **Verbuchen**.
-- Einnahmen sind nur in der passwortgeschützten Verwaltung sichtbar, nicht auf den Verkaufsseiten.
-- **Verwaltung** (extra Seite, Passwort): Titel oben links 5× schnell antippen oder 1,5 s halten. Beim ersten Mal wird das Passwort festgelegt.
-  Dort: **Bearbeitungsmodus** (Produkte, Unterkategorien und Seiten hinzufügen, umbenennen, verschieben, löschen; Preise ändern), alle Buchungen, **Storno** (und Storno aufheben), Zahlen als CSV speichern, Buchungen löschen (wiederherstellbar), Passwort ändern.
-- **MwSt.-Rechner** (in der Verwaltung ein-/ausschaltbar): Preise gelten als Brutto; je Produkt ist der Satz (0/7/19 %) einstellbar. Zeigt die enthaltene MwSt. am Bon, in der Verwaltung und in der CSV-Datei. Vorgabe: Speisen 7 %, Getränke/Karten 19 % – bitte prüfen.
-- **PayPal:** Beim Bezahlen „PayPal“ wählen → QR-Code zum Scannen (Link in der Verwaltung festlegen; bei paypal.me wird der Betrag eingetragen). Die Buchung wird als „PayPal“ vermerkt, Zahlarten stehen in Verwaltung und CSV.
-- **Bons:** Jede Buchung hat Nummer sowie Datum und Uhrzeit (mit Sekunden). Nach dem Verbuchen erscheint „PDF“ / „Drucken“, später auch pro Buchung in der Verwaltung. Kopf (Name, Adresse, Steuernummer) und Fußzeile legst du in der Verwaltung fest; der Bon-Dienst lässt sich dort ausschalten.
-- **Spende** (bei Barzahlung, in der Verwaltung abschaltbar): beim Bezahlen „Spende“ antippen und eingeben oder Schnelltasten (+0,50 / +1 / +2 € / Rest). Das Rückgeld wird danach berechnet. Spende zählt nicht zu den Einnahmen und steht getrennt in Verwaltung, Bon und CSV.
-- **Kassenstand** (Verwaltung): Anfangsbestand festlegen; die App zeigt, wie sich der Bargeldbestand mit jeder Buchung ändert (Barverkauf + Spenden; PayPal und Stornos ändern ihn nicht). Auch in der CSV-Datei.
-- **Burger:** beide Burger gibt es als **Vegi** und **Fleisch** (eigene Kachel, eigene Zeile auf dem Bon).
-- **Pfand (Spezi):** Pro Flasche kommt automatisch „Pfand“ (2,00 €) auf den Bon. Die Kachel „Pfand zurück“ zahlt es bar aus (auch ohne Kauf). Der Betrag lässt sich im Bearbeitungsmodus beim Artikel „Pfand“ ändern.
-- Stand fest einstellen: `…/kasse/#burger` (oder `#crepes`, `#karten`) als Home-Bildschirm-Link anlegen.
-- Daten liegen lokal im jeweiligen Gerät (`localStorage`), je Tablet separat.
+## Was die Kasse kann
 
-Preise/Produkte: oben in `app.js` (`STANDS`, Preise in Cent).
-Lokal testen: `python3 -m http.server 8000` im Ordner `kasse`.
+**Verkaufen**
+- Drei Seiten (**Crêpes**, **Burger & Spezi**, **Karten**), je Sparte eigene Kacheln, eigener Bon, eigene Nummer. Sortiment, Preise, MwSt-Sätze und Seiten sind im Bearbeitungsmodus änderbar.
+- **Bezahlen** bar (Schnelltasten, „Passend“ bucht sofort, Rückgeld, Spende) oder per **PayPal** (QR-Code). Spende ohne Einkauf. Pfand (Spezi) automatisch.
+- **Masken** für Produkte (zum Beispiel Burger: Zutaten abwählen, Extras mit Aufpreis, Soße zur Wahl, Notiz). **Rabatt und Gratis** je Artikel mit einem Tipp, **Mengenrabatt**, „Wie zuletzt“.
+- **Bon** mit Nummer, Datum und Uhrzeit, als QR-Code (Online-Bon), E-Mail-Entwurf, PDF und Druck.
+
+**Bestellungen**
+- **Bestellnummer** automatisch je Sparte oder **von Hand (Märkchen)** mit Vorschlag; nachträglich änderbar; Bestellprozess je Sparte abschaltbar.
+- **Bestellstatus** (Küchenanzeige) über der Kasse, im Reiter „Bestellungen“ und auf einem **zweiten Monitor**: Fertig, abgeholt, Wartezeit, Suche.
+- **Töne** mit Klangbibliothek (zum Beispiel Schiffshorn), einzeln schaltbar, bei stummem iPad und mit Musik einstellbar.
+
+**Auswerten und abschließen**
+- Einnahmen, Ausgaben, Ergebnis, **Kosten je Produkt**, **Wartezeiten**, **Andrang nach Uhrzeit** – nur in der passwortgeschützten Verwaltung.
+- **Kassenstand**, **Kassensturz**, **Tagesabschluss** (fortlaufend nummeriert, alle verkauften Produkte, PDF), Kassenbericht, CSV.
+- **Gesamtauswertung** mehrerer Kassen aus deren CSV-Dateien.
+
+**Sicherheit der Daten und Finanzamt**
+- Jede Buchung steht sofort im Gerät; **interne Stände** nach jeder Änderung, **Wiederherstellung** nach Absturz, **Speicherdatei** (Chrome/Edge), **Online-Sicherung** (auch iPad), Erinnerung zum Sichern.
+- **Änderungsprotokoll** mit Prüfsumme, Prüfliste, Einzelaufzeichnungen (CSV), Verfahrensdokumentation (PDF). **Keine zertifizierte TSE**: siehe `FINANZAMT.md`.
+
+**Design und Betrieb**
+- Design (Logo-Lila, Weihnachten mit Schneehaufen und Weihnachtsmarkt, Klassisch), hell/dunkel, eigene Knopffarbe, **Stromsparmodus**.
+- Tablet auf einen Stand festlegbar (`…/kasse/#burger`, `#crepes`, `#karten`).
+- Daten liegen lokal im jeweiligen Gerät, je Tablet separat (`localStorage` und IndexedDB).
+
+Preise und Produkte stehen als Ausgangssortiment oben in `kasse/app.js` (`STANDS`, Preise in Cent) und lassen sich in der App ändern. Lokal testen: `python3 -m http.server 8000` im Repository-Ordner und `…/kasse-test/` öffnen.

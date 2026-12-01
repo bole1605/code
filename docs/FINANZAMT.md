@@ -1,6 +1,6 @@
 # Kasse und Finanzamt – Anforderungen und was die App dazu leistet
 
-Stand: Version v42, Recherche Ende November 2026. **Das ist keine Steuerberatung.** Die Aussagen stammen aus Merkblättern der Finanzverwaltung, IHKs und Fachportalen (Quellen unten). Teile davon sind unterschiedlich dargestellt oder können sich geändert haben. Bitte vor dem Einsatz mit der Verwaltung der Kirchengemeinde, einem Steuerberater oder dem Finanzamt klären.
+Stand: Version v43, Recherche Ende November 2026. **Das ist keine Steuerberatung.** Die Aussagen stammen aus Merkblättern der Finanzverwaltung, IHKs und Fachportalen (Quellen unten). Teile davon sind unterschiedlich dargestellt oder können sich geändert haben. Bitte vor dem Einsatz mit der Verwaltung der Kirchengemeinde, einem Steuerberater oder dem Finanzamt klären.
 
 ## Was die Recherche ergeben hat
 
@@ -19,21 +19,21 @@ Stand: Version v42, Recherche Ende November 2026. **Das ist keine Steuerberatung
 - Oder wird die App als elektronische Kasse bewertet, und die Gemeinde braucht eine **zertifizierte Kasse mit TSE** (die Kasse eines Anbieters oder ein Cloud-TSE-Dienst)?
 - Gibt es für Feste der Gemeinde Erleichterungen oder eine Befreiung (Antrag nach § 148 AO)?
 
-## Was die App dazu bietet (v42)
+## Was die App dazu bietet (v43)
 
 | Anforderung | In der App |
 |---|---|
 | Einzelaufzeichnung jeder Buchung | Jeder Bon wird mit Nummer, Zeit, Positionen, Zahlart gespeichert. Export **„Einzelaufzeichnungen (CSV)“**: eine Zeile je Position. |
 | Fortlaufende, lückenlose Nummern | Bon-Nummern laufen durch. Stornierte Bons bleiben mit Nummer erhalten; im Tagesabschluss steht der Bon-Bereich (Nr. von bis). |
-| Nichts löschen, nur stornieren | Fehlbuchungen werden storniert, nicht gelöscht. „Alle Buchungen löschen“ verlangt vorher eine Sicherung, legt einen internen Stand an und wird protokolliert. |
+| Nichts löschen, nur stornieren | Fehlbuchungen werden storniert, nicht gelöscht. „Alle Buchungen löschen“ fragt vorher nach einer Sicherung (wenn es neue Buchungen seit der letzten gibt), legt einen internen Stand an und wird protokolliert. |
 | Unveränderbarkeit und Nachvollziehbarkeit | **Änderungsprotokoll** mit Prüfsumme (SHA-256), jeder Eintrag mit dem vorherigen verkettet. Erfasst: Buchungen, Spenden, Stornos, Bestellnummern, Preis- und Produktänderungen, Ausgaben, Einlagen/Entnahmen, Kassensturz, Abschlüsse, Sicherungen, Einstellungen, Passwort. „Protokoll prüfen“ zeigt, ob etwas verändert wurde. Die Prüfsumme steht auch im Tagesabschluss. **Grenze:** Das schützt vor unbemerkten Änderungen einzelner Einträge, ist aber keine TSE; wer das ganze Gerät und die Daten neu schreibt, kann nicht ausgeschlossen werden. |
 | Kassenbericht / Tagesabschluss | **Tagesabschluss** mit fortlaufender Nummer: Bons, Umsatz bar/PayPal, Spenden, Ausgaben, **alle verkauften Produkte**, Kassensturz (Soll/Ist), Unterschriftszeilen, als PDF. Festgeschriebene Abschlüsse bleiben unverändert abrufbar. |
 | Kassensturz / Zählprotokoll | Bestand zählen, Soll/Ist-Vergleich, Protokoll (schon vorher vorhanden). |
 | Beleg mit Pflichtangaben | Bon-Kopf mit Name und Anschrift; Datum und Uhrzeit; Bon-Nummer; Menge und Art; Preis. Umsatzsteuer: MwSt-Rechner einschalten oder im Bon-Kopf ein Hinweis (Feld „Steuernummer oder Hinweis zur Umsatzsteuer“). Die **Prüfliste** zeigt, was noch fehlt. Keine TSE-Daten auf dem Bon. |
 | Verfahrensdokumentation | **„Verfahrensdokumentation (PDF)“**: Vorlage mit Beschreibung, Ablauf, Technik, Datensicherung, Aufbewahrung und dem Hinweis zur TSE, ergänzt um die Daten des Geräts. Von der Verantwortlichen Person prüfen und unterschreiben. |
-| Datensicherung | **Automatisches Speichern**: interne Stände im Browser (die letzten 20), auf Chrome/Edge am Computer zusätzlich eine Datei mit einmaliger Erlaubnis, auf dem iPad eine Erinnerung zum Sichern. Sicherung (JSON), CSV und Tagesabschluss lassen sich speichern und weitergeben. |
+| Datensicherung | **Automatisches Speichern**: jede Buchung sofort im Gerät, interne Stände schon wenige Sekunden nach jeder Änderung, **Wiederherstellung** nach Absturz oder gelöschten Daten, **Online-Sicherung** an eine eigene Adresse (auch auf dem iPad, `ONLINE-SICHERUNG.md`), auf Chrome/Edge am Computer zusätzlich eine Speicherdatei, auf dem iPad eine Erinnerung zum Sichern. Sicherung (JSON), CSV und Tagesabschluss lassen sich speichern und weitergeben. |
 | Datenexport für Prüfer | CSV (Zahlen, Einzelaufzeichnungen, Änderungsprotokoll), PDF (Tagesabschluss, Verfahrensdokumentation). **Kein DSFinV-K-Export** (das Format für zertifizierte Kassen). |
-| Aufbewahrung | Die App löscht nichts von selbst. Tagesabschlüsse und Sicherungen gehören an einen sicheren Ort der Verwaltung (siehe Anleitung 5s). |
+| Aufbewahrung | Die App löscht nichts von selbst. Tagesabschlüsse und Sicherungen gehören an einen sicheren Ort der Verwaltung (siehe Anleitung, Abschnitt 8). |
 
 ## Was die App **nicht** leistet
 

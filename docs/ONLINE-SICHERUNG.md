@@ -1,5 +1,7 @@
 # Online-Sicherung (automatisch, auch auf dem iPad)
 
+Stand: Version v43. Die Bedienung in der Kasse steht auch in der Anleitung, Abschnitt 7 (Daten sichern und wiederherstellen).
+
 Safari auf dem iPad erlaubt Webseiten nicht, selbst Dateien zu speichern. Damit der Stand trotzdem **automatisch** außerhalb des Tablets landet, kann die Kasse nach jeder Änderung den kompletten Stand an eine **Adresse senden, die Sie selbst festlegen**. Eine einfache Möglichkeit ist ein kleines **Google-Apps-Script** in Ihrem Google Drive: Es legt die Sicherung als Datei in einen Ordner. Die Daten gehen nur an diese Adresse.
 
 **Voraussetzungen:** ein Google-Konto, Internet am Tablet (ohne Netz holt die Kasse das Senden nach, sobald wieder Netz da ist). Ich konnte das Script hier nicht mit einem echten Google-Konto ausprobieren; die Kasse selbst ist mit einer nachgebauten Gegenstelle getestet. Bitte den Ablauf vor dem Markt einmal durchspielen.
